@@ -31,7 +31,13 @@ object MessagePipeline {
         }
     }
 
-    fun reset() = repeats.clear()
+    /** Called by ChatComponentMixin when the game empties the chat, for example after leaving a server. */
+    @JvmStatic
+    fun reset() {
+        repeats.clear()
+        ChatHistory.clear()
+        ChatWindows.onHistoryChanged()
+    }
 
     private fun filter(chat: FilterableChat, content: Component, fromPlayer: Boolean, tag: GuiMessageTag?): Output? {
         val text = ComponentEditor.textOf(content)
@@ -46,8 +52,11 @@ object MessagePipeline {
         val info = MessageInfo(text, fromPlayer, verdict.isHighlighted)
         val shown = decorate(ComponentEditor.apply(content, verdict.edits), mergeRepeats(chat, text))
         MessageInfo.remember(shown, info)
+        val shownTag = highlightTag(verdict) ?: tag
+        ChatHistory.add(ShownMessage(shown, info, shownTag))
+        ChatWindows.onHistoryChanged()
         ChatTabs.countUnread(info)
-        return Output(shown, highlightTag(verdict) ?: tag)
+        return Output(shown, shownTag)
     }
 
     /** Removes the previous copy of a repeated message. Returns how often it was sent so far. */
@@ -57,6 +66,7 @@ object MessagePipeline {
 
         val count = repeats.register(text, Noisegate.config.mergeWindowSeconds)
         if (count > 1) {
+            ChatHistory.removeLatest(text)
             val messages = chat.noisegateMessages()
             val previous = messages.indexOfFirst { MessageInfo.of(it.content()).text == text }
             if (previous >= 0) {

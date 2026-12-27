@@ -91,10 +91,12 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     // Tabs
 
     private fun buildTabs() {
+        add(FlatButton(right - 154, top + 5, 90, 16, text("layout.title")) { minecraft.gui.setScreen(LayoutScreen(this)) })
         forEachVisible(config.tabs) { index, tab, y ->
             val textWidth = contentWidth - 6 - ACTIONS_WIDTH
             drawText(tab.name, left + 5, y + 3, maxWidth = textWidth)
             val summary = buildList {
+                if (tab.window != null) add(text("tabs.window").string)
                 add(text("scope.${tab.scope.name.lowercase()}").string)
                 if (tab.onlyHighlighted) add(text("tabs.only_highlighted").string)
                 if (tab.pattern.isNotBlank()) add("\"${tab.pattern}\"")
@@ -106,7 +108,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     }
 
     private fun editTab(index: Int?) {
-        val draft = index?.let { config.tabs[it].copy() } ?: ChatTab()
+        val draft = index?.let { config.tabs[it].duplicate() } ?: ChatTab()
         minecraft.gui.setScreen(TabEditorScreen(this, draft) { saved -> change { tabs.store(index, saved) } })
     }
 

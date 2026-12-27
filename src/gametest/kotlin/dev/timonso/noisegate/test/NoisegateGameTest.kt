@@ -2,15 +2,22 @@ package dev.timonso.noisegate.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.timonso.noisegate.Noisegate
+import dev.timonso.noisegate.chat.ChatHistory
 import dev.timonso.noisegate.chat.ChatTabs
+import dev.timonso.noisegate.chat.ChatWindows
 import dev.timonso.noisegate.chat.FilterLog
 import dev.timonso.noisegate.chat.FilterableChat
+import dev.timonso.noisegate.chat.MessageInfo
+import dev.timonso.noisegate.core.ChatTab
 import dev.timonso.noisegate.core.FilterRule
 import dev.timonso.noisegate.core.MatchMode
 import dev.timonso.noisegate.core.NoisegateConfig
 import dev.timonso.noisegate.core.RuleAction
+import dev.timonso.noisegate.core.WindowPlacement
+import dev.timonso.noisegate.gui.LayoutScreen
 import dev.timonso.noisegate.gui.NoisegateScreen
 import dev.timonso.noisegate.gui.RuleEditorScreen
+import dev.timonso.noisegate.gui.TabEditorScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.ChatFormatting
@@ -19,6 +26,7 @@ import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.ConfirmLinkScreen
+import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 
 /** Runs the mod in the real game and takes screenshots of the chat and all screens. */
@@ -35,6 +43,7 @@ class NoisegateGameTest : FabricClientGameTest {
             checkChatScreen(context)
             checkSettings(context)
             checkShortcuts(context)
+            checkWindows(context)
         }
     }
 
@@ -119,6 +128,57 @@ class NoisegateGameTest : FabricClientGameTest {
         context.setScreen { null }
     }
 
+    private fun checkWindows(context: ClientGameTestContext) {
+        val joins = ChatTab(name = "Joins", pattern = "^\\[[+-]]", mode = MatchMode.REGEX, window = WindowPlacement(1.0, 0.3, 160, 10))
+        val deaths = ChatTab(name = "Deaths", pattern = "was slain", window = WindowPlacement(1.0, 0.95, 200, 6))
+        context.onClient { client ->
+            Noisegate.config.tabs += listOf(joins, deaths)
+            Noisegate.saveAndApply()
+
+            val chat = client.gui.hud.chat
+            for (name in listOf("Steve", "Alex", "Herobrine")) {
+                chat.addServerSystemMessage(Component.literal("[+] $name").withStyle(ChatFormatting.GREEN))
+            }
+            val teleport = Component.literal("Alex was slain by Zombie").withStyle { it.withClickEvent(ClickEvent.SuggestCommand("/tp Alex")) }
+            chat.addServerSystemMessage(teleport)
+            checkEquals(true, ChatWindows.claims(MessageInfo.of(ChatHistory.messages.last().content)))
+            checkEquals(false, ChatTabs.shows(ChatHistory.messages.last().content))
+        }
+        context.waitTicks(2)
+        context.takeScreenshot("windows")
+
+        // A click on the message in the window has to work as it does in the normal chat.
+        context.setScreen { ChatScreen("", false) }
+        context.waitTicks(2)
+        capture(context, "windows-chat")
+        val message = context.fromClient { ChatWindows.windows.last().area() }
+        // Far enough to the right to miss the timestamp, which is not clickable.
+        clickAt(context, message.x + 90.0, message.bottom - 4.0)
+        checkEquals("/tp Alex", context.fromClient { client ->
+            client.gui.screen()!!.children().filterIsInstance<EditBox>().first().value
+        })
+
+        context.setScreen { LayoutScreen(null) }
+        context.waitTicks(2)
+        val before = context.fromClient { ChatWindows.windows.first().area() }
+        val scale = context.fromClient { it.window.guiScale.toDouble() }
+        context.input.setCursorPos((before.x + 20) * scale, (before.y + 20) * scale)
+        context.waitTick()
+        context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTick()
+        context.input.moveCursor(-100 * scale, 30 * scale)
+        context.waitTicks(2)
+        capture(context, "arrange")
+        context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(2)
+        checkEquals(before.copy(x = before.x - 100, y = before.y + 30), context.fromClient { ChatWindows.windows.first().area() })
+
+        context.setScreen { TabEditorScreen(NoisegateScreen(null), joins.duplicate()) {} }
+        context.waitTicks(2)
+        capture(context, "editor-window")
+        context.setScreen { null }
+    }
+
     private fun checkShortcuts(context: ClientGameTestContext) {
         context.input.pressKey(InputConstants.KEY_N)
         context.waitForScreen(NoisegateScreen::class.java)
@@ -157,10 +217,15 @@ class NoisegateGameTest : FabricClientGameTest {
         val (x, y) = context.fromClient { client ->
             val button = client.gui.screen()!!.children().filterIsInstance<AbstractWidget>()
                 .first { it.message.string.substringBefore(" ") == label }
-            val scale = client.window.guiScale.toDouble()
-            (button.x + button.width / 2) * scale to (button.y + button.height / 2) * scale
+            button.x + button.width / 2.0 to button.y + button.height / 2.0
         }
-        context.input.setCursorPos(x, y)
+        clickAt(context, x, y)
+    }
+
+    /** Clicks at a position in GUI pixels. */
+    private fun clickAt(context: ClientGameTestContext, x: Double, y: Double) {
+        val scale = context.fromClient { it.window.guiScale.toDouble() }
+        context.input.setCursorPos(x * scale, y * scale)
         context.waitTick()
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(2)

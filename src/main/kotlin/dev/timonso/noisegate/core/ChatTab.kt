@@ -1,10 +1,30 @@
 package dev.timonso.noisegate.core
 
-/** A filtered view of the chat. A tab without a pattern shows everything in its scope. */
+/**
+ * A filtered view of the chat. A tab without a pattern shows everything in its scope.
+ * With a [window] it has its own place on the screen instead of a button in the tab bar.
+ */
 data class ChatTab(
     var name: String = "",
     var scope: MessageScope = MessageScope.ALL,
     var onlyHighlighted: Boolean = false,
     var pattern: String = "",
     var mode: MatchMode = MatchMode.CONTAINS,
-)
+    var window: WindowPlacement? = null,
+    /** Only matters for windows: whether the normal chat shows the messages as well. */
+    var alsoInMainChat: Boolean = false,
+) {
+    /** A copy that shares nothing with the original, unlike [copy]. */
+    fun duplicate(): ChatTab = copy(window = window?.copy())
+}
+
+/** Decides which messages belong to a [tab]. */
+class TabFilter(val tab: ChatTab, playerName: String = "") {
+    private val matcher = PatternMatcher.compile(tab.pattern, tab.mode, playerName = playerName)
+
+    fun shows(text: String, fromPlayer: Boolean, highlighted: Boolean): Boolean {
+        if (!tab.scope.includes(fromPlayer)) return false
+        if (tab.onlyHighlighted && !highlighted) return false
+        return tab.pattern.isBlank() || matcher?.matches(text) == true
+    }
+}
