@@ -50,6 +50,42 @@ data class WindowPlacement(
     }
 }
 
+/**
+ * Divides a window into its text and, while the chat is open, a title.
+ * Windows in the upper half hang from their top edge, the others stand on their bottom edge.
+ * The title is always on the other side, so the text does not move when the chat is opened.
+ */
+class WindowLayout(area: Area, screenHeight: Int, showsTitle: Boolean) {
+    val hangs: Boolean = area.y + area.height / 2 < screenHeight / 2
+    val title: Area?
+    val text: Area
+
+    init {
+        val fitsInside = area.height >= TITLE_HEIGHT + WindowPlacement.LINE_HEIGHT
+        when {
+            !showsTitle -> {
+                title = null
+                text = area
+            }
+            fitsInside -> {
+                val textHeight = area.height - TITLE_HEIGHT
+                title = area.copy(y = if (hangs) area.bottom - TITLE_HEIGHT else area.y, height = TITLE_HEIGHT)
+                text = area.copy(y = if (hangs) area.y else area.y + TITLE_HEIGHT, height = textHeight)
+            }
+            else -> {
+                title = area.copy(y = if (hangs) area.bottom else area.y - TITLE_HEIGHT, height = TITLE_HEIGHT)
+                text = area
+            }
+        }
+    }
+
+    val lines: Int get() = text.height / WindowPlacement.LINE_HEIGHT
+
+    companion object {
+        const val TITLE_HEIGHT = 12
+    }
+}
+
 /** Moves windows to the edges of the screen and of other windows when they are close. */
 object Snapping {
     private const val DISTANCE = 5
