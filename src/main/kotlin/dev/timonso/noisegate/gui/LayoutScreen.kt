@@ -12,6 +12,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.CommonComponents
+import kotlin.math.roundToInt
 
 /** Moves and resizes the chat windows with the mouse while the game stays visible. */
 class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.title")) {
@@ -72,8 +73,8 @@ class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.t
 
     override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
         val current = drag ?: return super.mouseDragged(event, deltaX, deltaY)
-        val x = (event.x() + current.offsetX).toInt()
-        val y = (event.y() + current.offsetY).toInt()
+        val x = (event.x() + current.offsetX).roundToInt()
+        val y = (event.y() + current.offsetY).roundToInt()
         val area = areaOf(current.placement)
 
         val changed = if (current.resizing) {
