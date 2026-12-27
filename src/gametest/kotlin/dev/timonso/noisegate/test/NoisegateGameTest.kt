@@ -152,7 +152,8 @@ class NoisegateGameTest : FabricClientGameTest {
         context.waitTicks(2)
         capture(context, "windows-chat")
         val message = context.fromClient { ChatWindows.windows.last().area() }
-        clickAt(context, message.x + 20.0, message.bottom - 4.0)
+        // Far enough to the right to miss the timestamp, which is not clickable.
+        clickAt(context, message.x + 90.0, message.bottom - 4.0)
         checkEquals("/tp Alex", context.fromClient { client ->
             client.gui.screen()!!.children().filterIsInstance<EditBox>().first().value
         })

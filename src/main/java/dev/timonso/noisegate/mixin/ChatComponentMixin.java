@@ -81,7 +81,7 @@ public abstract class ChatComponentMixin implements FilterableChat {
 
     /**
      * Makes links and commands work in the windows as they do in the normal chat.
-     * This has to happen first, because the chat leaves the collector with its own position and scale.
+     * Runs first, so the position and scale of the normal chat cannot affect the windows.
      */
     @Inject(method = "captureClickableText", at = @At("HEAD"))
     private void noisegate$addClickableText(CallbackInfo ci, @Local(argsOnly = true) ActiveTextCollector collector) {
