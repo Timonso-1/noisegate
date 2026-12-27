@@ -33,6 +33,7 @@ class NoisegateGameTest : FabricClientGameTest {
             context.onClient { checkMessages() }
             checkChatScreen(context)
             checkSettings(context)
+            checkShortcuts(context)
         }
     }
 
@@ -107,6 +108,19 @@ class NoisegateGameTest : FabricClientGameTest {
         }
         context.waitTicks(2)
         capture(context, "editor")
+        context.setScreen { null }
+    }
+
+    private fun checkShortcuts(context: ClientGameTestContext) {
+        context.input.pressKey(InputConstants.KEY_N)
+        context.waitForScreen(NoisegateScreen::class.java)
+        context.setScreen { null }
+
+        context.setScreen { ChatScreen("", false) }
+        context.input.typeChars("/noisegate")
+        context.waitTick()
+        context.input.pressKey(InputConstants.KEY_RETURN)
+        context.waitForScreen(NoisegateScreen::class.java)
         context.setScreen { null }
     }
 
