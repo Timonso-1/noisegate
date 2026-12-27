@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "noisegate-test",
+  "version": "1.0.0",
+  "name": "Noisegate Tests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      { "adapter": "kotlin", "value": "dev.timonso.noisegate.test.NoisegateGameTest" }
+    ]
+  },
+  "depends": {
+    "noisegate": "*"
+  }
+}

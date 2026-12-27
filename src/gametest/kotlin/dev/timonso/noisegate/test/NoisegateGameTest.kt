@@ -1,0 +1,133 @@
+package dev.timonso.noisegate.test
+
+import dev.timonso.noisegate.Noisegate
+import dev.timonso.noisegate.chat.ChatTabs
+import dev.timonso.noisegate.chat.FilterLog
+import dev.timonso.noisegate.chat.FilterableChat
+import dev.timonso.noisegate.core.FilterRule
+import dev.timonso.noisegate.core.MatchMode
+import dev.timonso.noisegate.core.NoisegateConfig
+import dev.timonso.noisegate.core.RuleAction
+import dev.timonso.noisegate.gui.NoisegateScreen
+import dev.timonso.noisegate.gui.RuleEditorScreen
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.ChatFormatting
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.components.AbstractWidget
+import net.minecraft.client.gui.components.EditBox
+import net.minecraft.client.gui.screens.ChatScreen
+import net.minecraft.network.chat.Component
+
+/** Runs the mod in the real game and takes screenshots of the chat and all screens. */
+@Suppress("UnstableApiUsage")
+class NoisegateGameTest : FabricClientGameTest {
+
+    override fun runTest(context: ClientGameTestContext) {
+        context.input.resizeWindow(1280, 720)
+        context.worldBuilder().create().use { world ->
+            world.connection.waitForChunksRender()
+            context.onClient { setUp(it) }
+            context.onClient { sendMessages(it) }
+            context.onClient { checkMessages() }
+            checkChatScreen(context)
+            checkSettings(context)
+        }
+    }
+
+    private fun setUp(client: Minecraft) {
+        val examples = NoisegateConfig.defaultRules().onEach { it.enabled = true }
+        Noisegate.config.rules.clear()
+        Noisegate.config.rules += examples
+        Noisegate.config.rules += FilterRule(name = "Insults", pattern = "noob", action = RuleAction.CENSOR, catchEvasion = true)
+        Noisegate.config.rules += FilterRule(name = "Broken", pattern = "(", mode = MatchMode.REGEX)
+        Noisegate.config.timestamps = true
+        Noisegate.saveAndApply()
+        client.gui.hud.chat.clearMessages(true)
+        FilterLog.clear()
+    }
+
+    private fun sendMessages(client: Minecraft) {
+        val chat = client.gui.hud.chat
+        fun player(name: String, text: String) = chat.addPlayerMessage(Component.literal("<$name> $text"), null, null)
+
+        chat.addServerSystemMessage(Component.literal("Steve joined the game").withStyle(ChatFormatting.YELLOW))
+        chat.addServerSystemMessage(Component.literal("[Server] Restart in 10 minutes").withStyle(ChatFormatting.GOLD))
+        player("Alex", "does anyone have spare iron?")
+        player("Steve", "you n00b, look at https://example.com")
+        repeat(3) { player("Alex", "selling diamonds at spawn") }
+        player("Alex", "hey ${client.user.name}, are you there?")
+    }
+
+    private fun checkMessages() {
+        val shown = FilterableChat.current().noisegateMessages().map { it.content().string.substringAfter("] ") }.reversed()
+        val expected = listOf(
+            "Restart in 10 minutes",
+            "<Alex> does anyone have spare iron?",
+            "<Steve> you ****, look at *******************",
+            "<Alex> selling diamonds at spawn (x3)",
+            "<Alex> hey ${Noisegate.playerName}, are you there?",
+        )
+        checkEquals(expected, shown.map { it.removePrefix("[Server] ") })
+        checkEquals(listOf(false, true), FilterLog.entries.map { it.hidden })
+    }
+
+    private fun checkChatScreen(context: ClientGameTestContext) {
+        context.setScreen { ChatScreen("", false) }
+        context.waitTicks(5)
+        context.takeScreenshot("chat")
+
+        clickButton(context, "Highlights")
+        checkEquals(3, context.fromClient { ChatTabs.selected })
+        context.input.typeChars("still typing")
+        context.waitTick()
+        checkEquals("still typing", context.fromClient { client ->
+            client.gui.screen()!!.children().filterIsInstance<EditBox>().first().value
+        })
+        context.takeScreenshot("chat-highlights")
+        clickButton(context, "All")
+    }
+
+    private fun checkSettings(context: ClientGameTestContext) {
+        context.setScreen { NoisegateScreen(null) }
+        context.waitTicks(2)
+        context.takeScreenshot("rules")
+        for (page in listOf("Tabs", "Log", "Options")) {
+            clickButton(context, page)
+            context.takeScreenshot(page.lowercase())
+        }
+
+        context.setScreen {
+            RuleEditorScreen(NoisegateScreen(null), Noisegate.config.rules[3].copy(action = RuleAction.HIGHLIGHT)) {}
+        }
+        context.waitTicks(2)
+        context.onClient { client ->
+            client.gui.screen()!!.children().filterIsInstance<EditBox>().last().value = "<Steve> you n.0.0.b"
+        }
+        context.waitTicks(2)
+        context.takeScreenshot("editor")
+        context.setScreen { null }
+    }
+
+    /** Clicks with the real mouse, so that focus and overlapping widgets are tested as well. */
+    private fun clickButton(context: ClientGameTestContext, label: String) {
+        val (x, y) = context.fromClient { client ->
+            val button = client.gui.screen()!!.children().filterIsInstance<AbstractWidget>()
+                .first { it.message.string.substringBefore(" ") == label }
+            val scale = client.window.guiScale.toDouble()
+            (button.x + button.width / 2) * scale to (button.y + button.height / 2) * scale
+        }
+        context.input.setCursorPos(x, y)
+        context.waitTick()
+        context.input.pressMouse(0)
+        context.waitTicks(2)
+    }
+
+    private fun ClientGameTestContext.onClient(action: (Minecraft) -> Unit) = runOnClient<RuntimeException> { action(it) }
+
+    private fun <T : Any> ClientGameTestContext.fromClient(action: (Minecraft) -> T): T =
+        computeOnClient<T, RuntimeException> { action(it) }
+
+    private fun checkEquals(expected: Any, actual: Any) =
+        check(expected == actual) { "Expected <$expected> but was <$actual>" }
+}

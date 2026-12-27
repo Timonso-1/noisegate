@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "noisegate",
+  "version": "${version}",
+  "name": "Noisegate",
+  "description": "Keeps the noise out of your chat: filter rules, tabs, highlights and spam control.",
+  "authors": ["Timonso"],
+  "contact": {
+    "sources": "https://github.com/Timonso-1/noisegate",
+    "issues": "https://github.com/Timonso-1/noisegate/issues"
+  },
+  "license": "GPL-3.0-only",
+  "icon": "assets/noisegate/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      { "adapter": "kotlin", "value": "dev.timonso.noisegate.NoisegateClient" }
+    ],
+    "modmenu": ["dev.timonso.noisegate.integration.ModMenuIntegration"]
+  },
+  "mixins": ["noisegate.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=25",
+    "fabric-api": "*",
+    "fabric-language-kotlin": ">=${fabric_kotlin_version}"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}

@@ -1,2 +1,82 @@
-# noisegate
-Client-side chat filter for Minecraft (Fabric): rules, tabs, highlights and spam control
+<p align="center">
+  <img src="docs/icon.png" width="128" alt="Noisegate logo">
+</p>
+
+<h1 align="center">Noisegate</h1>
+
+<p align="center">
+  Client-side chat filter for Minecraft 26.3 (Fabric).<br>
+  Named after the audio effect that mutes everything below a threshold, so only the signal gets through.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Timonso-1/noisegate/actions/workflows/ci.yml"><img src="https://github.com/Timonso-1/noisegate/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+</p>
+
+## Features
+
+- **Rules** that hide, censor, replace or highlight messages, or always let them through
+- **Matching** by text, whole word, start, exact line or regex, for player chat, system messages or both
+- **Evasion check** that also finds spellings such as `b4d`, `b.a.d` or `bäd`
+- **Live preview** in the rule editor: type a message and see what the rule does to it
+- **Chat tabs** with their own filters and a counter for unread messages
+- **Repeats** are merged into one line with a counter
+- **Log** of everything that was hidden or changed, so nothing gets lost
+- **Timestamps**, optional
+
+Hover texts, links and colours of a message stay intact when a part of it is changed.
+
+## Installation
+
+1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft 26.3.
+2. Put [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) and Noisegate into the `mods` folder.
+3. Optional: [Mod Menu](https://modrinth.com/mod/modmenu) adds a settings button to the mod list.
+
+## Usage
+
+Open the settings with <kbd>N</kbd>, with `/noisegate` or with the gear next to the chat tabs.
+Three example rules are included and switched off.
+
+Rules run from top to bottom:
+
+| Action | Effect |
+|---|---|
+| Hide | The message only appears in the log, later rules are skipped |
+| Censor | The match becomes `***` |
+| Replace | The match becomes your own text |
+| Highlight | The match is coloured and the line gets a marker |
+| Always show | Later rules are skipped |
+
+`{player}` in a pattern stands for your own name.
+
+| Command | Effect |
+|---|---|
+| `/noisegate` | Opens the settings |
+| `/noisegate toggle` | Turns the filter on or off |
+| `/noisegate reload` | Reads `config/noisegate.json` again |
+
+Many servers send player chat as system messages. If a rule for "Players" does not match there, set it to "All messages".
+
+## Build
+
+```bash
+./gradlew build                          # jar in build/libs, runs the unit tests
+./gradlew runClient                      # starts the game with the mod
+./gradlew runProductionClientGameTest    # plays through the mod and takes screenshots
+```
+
+Requires Java 25.
+
+## Structure
+
+| Package | Content |
+|---|---|
+| `core` | Rules, matching and tabs. Does not use Minecraft, so it is covered by unit tests |
+| `config` | Reads and writes the JSON file |
+| `chat` | Applies the rules to incoming messages |
+| `gui` | Settings screens and tab bar |
+| `mixin` | The single hook into Minecraft's chat |
+
+## License
+
+[GPL-3.0](LICENSE)

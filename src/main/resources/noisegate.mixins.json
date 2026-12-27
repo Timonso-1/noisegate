@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "dev.timonso.noisegate.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["ChatComponentMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

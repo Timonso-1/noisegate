@@ -1,0 +1,90 @@
+package dev.timonso.noisegate.chat
+
+import dev.timonso.noisegate.Noisegate
+import dev.timonso.noisegate.core.RepeatDetector
+import dev.timonso.noisegate.core.Verdict
+import net.minecraft.ChatFormatting
+import net.minecraft.client.Minecraft
+import net.minecraft.client.multiplayer.chat.GuiMessageTag
+import net.minecraft.client.resources.sounds.SimpleSoundInstance
+import net.minecraft.network.chat.Component
+import net.minecraft.sounds.SoundEvents
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+
+/** The way of a message from arriving at the client to being added to the chat. */
+object MessagePipeline {
+    class Output(val content: Component, val tag: GuiMessageTag?)
+
+    private val clock = DateTimeFormatter.ofPattern("HH:mm")
+    private val repeats = RepeatDetector()
+
+    /** Called by ChatComponentMixin. Returns null if the message must not be shown. */
+    @JvmStatic
+    fun process(chat: FilterableChat, content: Component, fromPlayer: Boolean, tag: GuiMessageTag?): Output? {
+        if (!Noisegate.config.enabled) return Output(content, tag)
+        return try {
+            filter(chat, content, fromPlayer, tag)
+        } catch (exception: Exception) {
+            // Showing a message unfiltered is better than losing it.
+            Noisegate.LOGGER.error("Could not filter a chat message", exception)
+            Output(content, tag)
+        }
+    }
+
+    fun reset() = repeats.clear()
+
+    private fun filter(chat: FilterableChat, content: Component, fromPlayer: Boolean, tag: GuiMessageTag?): Output? {
+        val text = content.string
+        val verdict = Noisegate.engine.evaluate(text, fromPlayer)
+
+        if (verdict.sound) playSound()
+        if (verdict.hidden || verdict.edits.any { it.replacement != null }) {
+            FilterLog.add(FilterLog.Entry(LocalTime.now(), verdict.matchedRules, text, verdict.hidden))
+        }
+        if (verdict.hidden) return null
+
+        val info = MessageInfo(text, fromPlayer, verdict.isHighlighted)
+        val shown = decorate(ComponentEditor.apply(content, verdict.edits), mergeRepeats(chat, text))
+        MessageInfo.remember(shown, info)
+        ChatTabs.countUnread(info)
+        return Output(shown, highlightTag(verdict) ?: tag)
+    }
+
+    /** Removes the previous copy of a repeated message. Returns how often it was sent so far. */
+    private fun mergeRepeats(chat: FilterableChat, text: String): Int {
+        // Blank lines and separators such as "-----" belong to the layout of server messages.
+        if (!Noisegate.config.mergeRepeats || text.none { it.isLetterOrDigit() }) return 1
+
+        val count = repeats.register(text, Noisegate.config.mergeWindowSeconds)
+        if (count > 1) {
+            val messages = chat.noisegateMessages()
+            val previous = messages.indexOfFirst { MessageInfo.of(it.content()).text == text }
+            if (previous >= 0) {
+                messages.removeAt(previous)
+                chat.noisegateRefresh()
+            }
+        }
+        return count
+    }
+
+    private fun decorate(content: Component, count: Int): Component {
+        // Always a new component, because MessageInfo tells messages apart by identity.
+        val result = Component.empty()
+        if (Noisegate.config.timestamps) {
+            result.append(Component.literal("[${LocalTime.now().format(clock)}] ").withStyle(ChatFormatting.DARK_GRAY))
+        }
+        result.append(content)
+        if (count > 1) result.append(Component.literal(" (x$count)").withStyle(ChatFormatting.GRAY))
+        return result
+    }
+
+    private fun highlightTag(verdict: Verdict): GuiMessageTag? = verdict.highlightColor?.let { color ->
+        GuiMessageTag(color, null, Noisegate.text("tag.highlight", verdict.matchedRules.joinToString()), "Noisegate")
+    }
+
+    private fun playSound() {
+        Minecraft.getInstance().soundManager
+            .play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0f, 0.5f))
+    }
+}
