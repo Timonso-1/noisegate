@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    uses: Timonso-1/workflows/.github/workflows/gradle.yml@main
+    permissions:
+      contents: write
+    secrets: inherit
+    with:
+      java-version: "25"
+
+  game-test:
+    name: Game test (${{ matrix.version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["26.3", "26.4"]
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v6
+      - run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers
+      - run: ./gradlew :fabric-${{ matrix.version }}:runProductionClientGameTest --stacktrace
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-${{ matrix.version }}
+          path: fabric-${{ matrix.version }}/build/run/clientGameTest/screenshots
+          # Without screenshots the test did not run at all.
+          if-no-files-found: error
+          retention-days: 14
+
+  automerge:
+    needs: [ci, game-test]
+    if: github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
+    uses: Timonso-1/workflows/.github/workflows/dependabot-automerge.yml@main
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write

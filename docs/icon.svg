@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#182635"/>
+      <stop offset="1" stop-color="#0b1219"/>
+    </linearGradient>
+    <linearGradient id="signal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5eead4"/>
+      <stop offset="1" stop-color="#14b8a6"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- speech bubble -->
+  <path d="M136 92h240a52 52 0 0 1 52 52v170a52 52 0 0 1-52 52H232l-76 62v-62h-20a52 52 0 0 1-52-52V144a52 52 0 0 1 52-52z"
+        fill="none" stroke="#e6edf3" stroke-width="22" stroke-linejoin="round"/>
+  <!-- noise: stays below the threshold -->
+  <g fill="#475a6b">
+    <rect x="124" y="215" width="24" height="28" rx="12"/>
+    <rect x="164" y="207" width="24" height="44" rx="12"/>
+    <rect x="324" y="207" width="24" height="44" rx="12"/>
+    <rect x="364" y="215" width="24" height="28" rx="12"/>
+  </g>
+  <!-- signal: passes the gate -->
+  <g fill="url(#signal)">
+    <rect x="204" y="165" width="24" height="128" rx="12"/>
+    <rect x="244" y="137" width="24" height="184" rx="12"/>
+    <rect x="284" y="165" width="24" height="128" rx="12"/>
+  </g>
+</svg>
