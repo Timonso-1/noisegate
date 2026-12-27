@@ -7,9 +7,12 @@ import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 
 /** Base for the forms that edit one rule or tab. Changes only count once they are saved. */
-abstract class EditorScreen(title: Component, parent: Screen) : PanelScreen(title, parent) {
+abstract class EditorScreen(title: Component, private val icon: Icon, parent: Screen) : PanelScreen(title, parent) {
     private var row = 0
 
+    /** Uses larger controls if the screen has room for them. */
+    private val rowHeight: Int get() = if (bottom - top >= 300) 26 else 20
+    protected val fieldHeight: Int get() = rowHeight - 4
     protected val fieldLeft: Int get() = left + LABEL_WIDTH
     protected val fieldWidth: Int get() = contentWidth - LABEL_WIDTH
 
@@ -21,13 +24,17 @@ abstract class EditorScreen(title: Component, parent: Screen) : PanelScreen(titl
 
     final override fun build() {
         row = 0
+        drawTile(icon, left, top + 6, Theme.ACCENT)
+        drawText(title.string, left + 27, top + 12)
+
+        val y = bottom - 24
+        add(FlatButton(right - 154, y, 74, 16, CommonComponents.GUI_CANCEL) { onClose() })
         saveButton = add(
-            FlatButton(right - 164, bottom - 22, 80, 16, text("editor.save"), { true }) {
+            FlatButton(right - 76, y, 76, 16, text("editor.save"), Icon.ALLOW, ButtonStyle.PRIMARY) {
                 save()
                 onClose()
             },
         )
-        add(FlatButton(right - 80, bottom - 22, 80, 16, CommonComponents.GUI_CANCEL) { onClose() })
         buildForm()
         updateSaveButton()
     }
@@ -38,32 +45,35 @@ abstract class EditorScreen(title: Component, parent: Screen) : PanelScreen(titl
 
     /** Starts the next line of the form and returns its y position. */
     protected fun nextRow(labelKey: String): Int {
-        val y = top + 26 + row++ * ROW_HEIGHT
-        drawText(text(labelKey).string, left, y + 4, Theme.TEXT_MUTED, LABEL_WIDTH - 4)
+        val y = top + 31 + row++ * rowHeight
+        drawText(text(labelKey).string, left, y + (fieldHeight - 8) / 2, Theme.TEXT_MUTED, LABEL_WIDTH - 4)
         return y
     }
 
     /** A sample pattern, shown in the empty input field. */
     protected fun exampleFor(mode: MatchMode): Component = text("mode.${mode.name.lowercase()}.example")
 
-    /** A button that steps through all [values]. [column] is its place among [columns] in the line. */
-    protected fun <E : Enum<E>> addChoice(
-        y: Int, column: Int, columns: Int, prefix: String, values: List<E>, current: E, onChange: (E) -> Unit,
-    ) {
-        val label = text("$prefix.${current.name.lowercase()}")
-        addInColumn(y, column, columns, label, { false }) { onChange(values[(current.ordinal + 1) % values.size]) }
-            .withTooltip(text("$prefix.${current.name.lowercase()}.info"))
+    /** A line with one button for each value, so all choices are visible at once. */
+    protected fun <E : Enum<E>> addChoices(
+        y: Int, prefix: String, values: List<E>, current: E, labelSuffix: String = "", onChange: (E) -> Unit,
+    ) = values.forEachIndexed { index, value ->
+        val key = "$prefix.${value.name.lowercase()}"
+        addInColumn(y, index, values.size, text(key + labelSuffix), null, { value == current }) { onChange(value) }
+            .withTooltip(text("$key.info"))
     }
 
-    protected fun addSwitch(y: Int, column: Int, columns: Int, key: String, on: Boolean, onChange: (Boolean) -> Unit): FlatButton =
-        addInColumn(y, column, columns, text(key), { on }) { onChange(!on) }.withTooltip(text("$key.info"))
+    protected fun addSwitch(
+        y: Int, column: Int, columns: Int, key: String, icon: Icon, on: Boolean, onChange: (Boolean) -> Unit,
+    ): FlatButton = addInColumn(y, column, columns, text(key), icon, { on }) { onChange(!on) }.withTooltip(text("$key.info"))
 
     private fun addInColumn(
-        y: Int, column: Int, columns: Int, label: Component, isOn: () -> Boolean, onClick: () -> Unit,
+        y: Int, column: Int, columns: Int, label: Component, icon: Icon?, isOn: () -> Boolean, onClick: () -> Unit,
     ): FlatButton {
-        val buttonWidth = (fieldWidth - (columns - 1) * 2) / columns
+        // Computed from both edges, so the last button always ends at the right edge.
+        val start = fieldLeft + column * (fieldWidth + 2) / columns
+        val end = fieldLeft + (column + 1) * (fieldWidth + 2) / columns - 2
         return add(
-            FlatButton(fieldLeft + column * (buttonWidth + 2), y, buttonWidth, 16, label, isOn) {
+            FlatButton(start, y, end - start, fieldHeight, label, icon, isOn = isOn) {
                 onClick()
                 rebuildWidgets()
             },
@@ -71,7 +81,6 @@ abstract class EditorScreen(title: Component, parent: Screen) : PanelScreen(titl
     }
 
     private companion object {
-        const val LABEL_WIDTH = 72
-        const val ROW_HEIGHT = 21
+        const val LABEL_WIDTH = 66
     }
 }

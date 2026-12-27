@@ -7,6 +7,7 @@ import dev.timonso.noisegate.core.ChatTab
 import dev.timonso.noisegate.core.FilterRule
 import dev.timonso.noisegate.core.NoisegateConfig
 import dev.timonso.noisegate.core.PatternMatcher
+import dev.timonso.noisegate.core.RuleAction
 import net.minecraft.client.gui.screens.ConfirmLinkScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.CommonComponents
@@ -16,68 +17,102 @@ import java.time.format.DateTimeFormatter
 
 /** The main screen with the pages for rules, tabs, the log and the options. */
 class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
-    private enum class Page { RULES, TABS, LOG, OPTIONS }
+    private enum class Page(val icon: Icon) { RULES(Icon.RULES), TABS(Icon.TABS), LOG(Icon.LOG), OPTIONS(Icon.OPTIONS) }
 
     private var page = Page.RULES
     private var scroll = 0
     private var maxScroll = 0
 
     private val config get() = Noisegate.config
-    private val listTop: Int get() = top + 46
-    private val visibleRows: Int get() = ((bottom - 28 - listTop) / ROW_HEIGHT).coerceAtLeast(1)
+    private val isWide: Boolean get() = panelWidth >= 380
+    override val sidebarWidth: Int get() = if (panelWidth >= 600) 140 else if (isWide) 120 else 30
+    private val listTop: Int get() = top + 38
+    private val visibleRows: Int get() = ((bottom - 30 - listTop) / ROW_HEIGHT).coerceAtLeast(1)
 
     override fun build() {
-        add(
-            FlatButton(right - 60, top + 5, 60, 16, onOff(config.enabled), { config.enabled }) {
-                change { enabled = !enabled }
-            },
-        )
-        buildNavigation()
+        buildSidebar()
+        drawText(text("page.${page.name.lowercase()}").string, left, top + 10)
         when (page) {
             Page.RULES -> buildRules()
             Page.TABS -> buildTabs()
             Page.LOG -> buildLog()
             Page.OPTIONS -> buildOptions()
         }
-        addFooterButton(Component.literal("GitHub"), left + (contentWidth - FOOTER_BUTTON_WIDTH) / 2) {
-            ConfirmLinkScreen.confirmLinkNow(this, GITHUB, true)
-        }
-        addFooterButton(CommonComponents.GUI_DONE, right - FOOTER_BUTTON_WIDTH, onClick = ::onClose)
+        val doneWidth = 70
+        add(FlatButton(right - doneWidth, bottom - 24, doneWidth, 16, CommonComponents.GUI_DONE, onClick = ::onClose))
     }
 
-    private fun buildNavigation() {
-        val buttonWidth = (contentWidth - 6) / Page.entries.size
+    private fun buildSidebar() {
+        val x = panelLeft + 5
+        val itemWidth = sidebarWidth - 10
+        draw {
+            Icon.LOGO_BUBBLE.draw(it, x + 2, top + 8, Theme.TEXT)
+            Icon.LOGO_BARS.draw(it, x + 2, top + 8, Theme.ACCENT)
+        }
+        if (isWide) drawText(title.string, x + 23, top + 11)
+
         Page.entries.forEachIndexed { index, target ->
             val label = text("page.${target.name.lowercase()}")
             add(
-                FlatButton(left + index * (buttonWidth + 2), top + 26, buttonWidth, 16, label, { page == target }) {
+                NavigationButton(x, top + 32 + index * 22, itemWidth, label, target.icon, isWide, { page == target }) {
                     page = target
                     scroll = 0
                     rebuildWidgets()
                 },
             )
         }
+
+        add(
+            NavigationButton(x, bottom - 47, itemWidth, Component.literal("GitHub"), Icon.LINK, isWide) {
+                ConfirmLinkScreen.confirmLinkNow(this, GITHUB, true)
+            },
+        )
+        val switchX = if (isWide) x + itemWidth - ToggleButton.WIDTH - 3 else panelLeft + (sidebarWidth - ToggleButton.WIDTH) / 2
+        if (isWide) drawText(text("filter").string, x + 7, bottom - 18, Theme.TEXT_MUTED)
+        add(ToggleButton(switchX, bottom - 20, text("filter"), { config.enabled }) { change { enabled = !enabled } })
+    }
+
+    /** The line below the page title. */
+    private fun describe(key: String, maxWidth: Int) = drawText(text(key).string, left, top + 22, Theme.TEXT_MUTED, maxWidth)
+
+    /** Adds a button in the top right corner, [offset] pixels away from the edge. Returns its width. */
+    private fun addHeaderButton(label: Component, icon: Icon, style: ButtonStyle, offset: Int = 0, onClick: () -> Unit): Int {
+        val buttonWidth = FlatButton.widthFor(label, hasIcon = true)
+        add(FlatButton(right - offset - buttonWidth, top + 10, buttonWidth, 18, label, icon, style, onClick = onClick))
+        return buttonWidth
     }
 
     // Rules
 
     private fun buildRules() {
-        if (config.rules.isEmpty()) drawText(text("rules.empty").string, left, listTop + 6, Theme.TEXT_MUTED)
+        val buttonWidth = addHeaderButton(text("rules.add"), Icon.ADD, ButtonStyle.PRIMARY) { editRule(null) }
+        describe("page.rules.info", contentWidth - buttonWidth - 6)
+        if (config.rules.isEmpty()) drawEmpty(Icon.RULES, "rules.empty")
 
         forEachVisible(config.rules) { index, rule, y ->
-            add(FlatButton(left + 3, y + 4, 26, 14, onOff(rule.enabled), { rule.enabled }) { change { rule.enabled = !rule.enabled } })
-            val textWidth = contentWidth - 34 - ACTIONS_WIDTH
-            drawText(rule.name.ifBlank { rule.pattern }, left + 34, y + 3, maxWidth = textWidth)
-            if (isValid(rule)) {
-                val summary = listOf("action.${rule.action.name}", "mode.${rule.mode.name}", "scope.${rule.scope.name}")
-                    .joinToString(" · ") { text(it.lowercase()).string }
-                drawText(summary, left + 34, y + 13, Theme.TEXT_MUTED, textWidth)
-            } else {
-                drawText(text("rules.invalid").string, left + 34, y + 13, Theme.DANGER, textWidth)
+            val valid = isValid(rule)
+            val color = when {
+                !valid -> Theme.DANGER
+                !rule.enabled -> Theme.TEXT_MUTED
+                rule.action == RuleAction.HIGHLIGHT -> Theme.opaque(rule.color)
+                else -> Theme.ACCENT
             }
-            addListActions(config.rules, index, y) { editRule(index) }
+            val summary = if (valid) {
+                listOf("action.${rule.action.name}", "mode.${rule.mode.name}.short", "scope.${rule.scope.name}")
+                    .joinToString(" · ") { text(it.lowercase()).string }
+            } else {
+                text("rules.invalid").string
+            }
+            val spaceForButtons = ACTIONS_WIDTH + ToggleButton.WIDTH + 8
+            drawRow(y, Icon.of(rule.action), color, rule.name.ifBlank { rule.pattern }, summary, spaceForButtons, rule.pattern)
+
+            addListActions(config.rules, index, y, right - spaceForButtons) { editRule(index) }
+            add(
+                ToggleButton(right - ToggleButton.WIDTH - 5, y + 8, Component.literal(rule.name), { rule.enabled }) {
+                    change { rule.enabled = !rule.enabled }
+                },
+            )
         }
-        addFooterButton(text("rules.add"), left) { editRule(null) }
     }
 
     private fun isValid(rule: FilterRule): Boolean =
@@ -91,20 +126,25 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     // Tabs
 
     private fun buildTabs() {
-        add(FlatButton(right - 154, top + 5, 90, 16, text("layout.title")) { minecraft.gui.setScreen(LayoutScreen(this)) })
+        val addWidth = addHeaderButton(text("tabs.add"), Icon.ADD, ButtonStyle.PRIMARY) { editTab(null) }
+        val arrangeWidth = addHeaderButton(text("layout.title"), Icon.MOVE, ButtonStyle.NORMAL, addWidth + 4) {
+            minecraft.gui.setScreen(LayoutScreen(this))
+        }
+        describe("page.tabs.info", contentWidth - addWidth - arrangeWidth - 10)
+        if (config.tabs.isEmpty()) drawEmpty(Icon.TABS, "tabs.empty")
+
         forEachVisible(config.tabs) { index, tab, y ->
-            val textWidth = contentWidth - 6 - ACTIONS_WIDTH
-            drawText(tab.name, left + 5, y + 3, maxWidth = textWidth)
+            val isWindow = tab.window != null
             val summary = buildList {
-                if (tab.window != null) add(text("tabs.window").string)
+                add(text(if (isWindow) "tabs.window" else "editor.tab_only").string)
                 add(text("scope.${tab.scope.name.lowercase()}").string)
                 if (tab.onlyHighlighted) add(text("tabs.only_highlighted").string)
-                if (tab.pattern.isNotBlank()) add("\"${tab.pattern}\"")
+                if (tab.pattern.isNotBlank() && !showsPatterns) add("\"${tab.pattern}\"")
             }
-            drawText(summary.joinToString(" · "), left + 5, y + 13, Theme.TEXT_MUTED, textWidth)
-            addListActions(config.tabs, index, y) { editTab(index) }
+            val icon = if (isWindow) Icon.WINDOW else Icon.TABS
+            drawRow(y, icon, if (isWindow) WINDOW_COLOR else Theme.ACCENT, tab.name, summary.joinToString(" · "), ACTIONS_WIDTH + 4, tab.pattern)
+            addListActions(config.tabs, index, y, right - ACTIONS_WIDTH - 4) { editTab(index) }
         }
-        addFooterButton(text("tabs.add"), left) { editTab(null) }
     }
 
     private fun editTab(index: Int?) {
@@ -116,42 +156,52 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
 
     private fun buildLog() {
         val entries = FilterLog.entries
-        if (entries.isEmpty()) drawText(text("log.empty").string, left, listTop + 6, Theme.TEXT_MUTED)
+        var buttonWidth = 0
+        if (entries.isEmpty()) {
+            drawEmpty(Icon.LOG, "log.empty")
+        } else {
+            buttonWidth = addHeaderButton(text("log.clear"), Icon.DELETE, ButtonStyle.NORMAL) {
+                FilterLog.clear()
+                scroll = 0
+                rebuildWidgets()
+            }
+        }
+        describe("page.log.info", contentWidth - buttonWidth - 6)
 
         forEachVisible(entries) { _, entry, y ->
-            val textWidth = contentWidth - 60
-            val kind = text(if (entry.hidden) "log.hidden" else "log.changed").string
-            drawText("${entry.time.format(CLOCK)} · $kind · ${entry.rules.joinToString()}", left + 5, y + 3, Theme.TEXT_MUTED, textWidth)
-            drawText(entry.text.replace('\n', ' '), left + 5, y + 13, maxWidth = textWidth)
-            add(
-                FlatButton(right - 48, y + 4, 45, 14, text("log.copy")) {
-                    minecraft.keyboardHandler.clipboard = entry.text
-                }.withTooltip(Component.literal(entry.text)),
-            )
-        }
-        addFooterButton(text("log.clear"), left) {
-            FilterLog.clear()
-            scroll = 0
-            rebuildWidgets()
+            val icon = if (entry.hidden) Icon.HIDE else Icon.CENSOR
+            val details = "${entry.time.format(CLOCK)} · ${entry.rules.joinToString()}"
+            drawRow(y, icon, if (entry.hidden) Theme.DANGER else Theme.ACCENT, entry.text.replace('\n', ' '), details, 24)
+            addIconButton(right - 21, y + 6, Icon.COPY, text("log.copy")) { minecraft.keyboardHandler.clipboard = entry.text }
+                .withTooltip(Component.literal(entry.text))
         }
     }
 
     // Options
 
+    private class Option(val key: String, val icon: Icon, val isOn: (() -> Boolean)?, val onClick: () -> Unit)
+
     private fun buildOptions() {
-        val rows = listOf<Triple<String, () -> Component, () -> Unit>>(
-            Triple("tabs", { onOff(config.showTabs) }, { config.showTabs = !config.showTabs }),
-            Triple("timestamps", { onOff(config.timestamps) }, { config.timestamps = !config.timestamps }),
-            Triple("merge", { onOff(config.mergeRepeats) }, { config.mergeRepeats = !config.mergeRepeats }),
-            Triple("merge_window", { text("options.seconds", config.mergeWindowSeconds) }, {
+        describe("page.options.info", contentWidth)
+        val options = listOf(
+            Option("tabs", Icon.TABS, { config.showTabs }) { config.showTabs = !config.showTabs },
+            Option("timestamps", Icon.CLOCK, { config.timestamps }) { config.timestamps = !config.timestamps },
+            Option("merge", Icon.MERGE, { config.mergeRepeats }) { config.mergeRepeats = !config.mergeRepeats },
+            Option("merge_window", Icon.TIMER, null) {
                 val next = MERGE_WINDOWS.firstOrNull { it > config.mergeWindowSeconds }
                 config.mergeWindowSeconds = next ?: MERGE_WINDOWS.first()
-            }),
+            },
         )
-        forEachVisible(rows) { _, (key, value, toggle), y ->
-            drawText(text("options.$key").string, left + 5, y + 3, maxWidth = contentWidth - 75)
-            drawText(text("options.$key.info").string, left + 5, y + 13, Theme.TEXT_MUTED, contentWidth - 75)
-            add(FlatButton(right - 63, y + 4, 60, 14, value()) { change { toggle() } })
+        forEachVisible(options) { _, option, y ->
+            val color = if (option.isOn?.invoke() == false) Theme.TEXT_MUTED else Theme.ACCENT
+            val label = text("options.${option.key}")
+            drawRow(y, option.icon, color, label.string, text("options.${option.key}.info").string, 50)
+            if (option.isOn != null) {
+                add(ToggleButton(right - ToggleButton.WIDTH - 5, y + 8, label, option.isOn) { change { option.onClick() } })
+            } else {
+                val value = text("options.seconds", config.mergeWindowSeconds)
+                add(FlatButton(right - 45, y + 6, 40, 16, value) { change { option.onClick() } })
+            }
         }
     }
 
@@ -162,35 +212,60 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         maxScroll = (items.size - visibleRows).coerceAtLeast(0)
         scroll = scroll.coerceIn(0, maxScroll)
         for (index in scroll until minOf(scroll + visibleRows, items.size)) {
-            val y = listTop + (index - scroll) * ROW_HEIGHT
-            drawBox(left, y, contentWidth, ROW_HEIGHT - 2, Theme.ROW)
-            row(index, items[index], y)
+            row(index, items[index], listTop + (index - scroll) * ROW_HEIGHT)
         }
         if (maxScroll > 0) {
             val trackHeight = visibleRows * ROW_HEIGHT - 2
             val thumbHeight = (trackHeight * visibleRows / items.size).coerceAtLeast(8)
-            drawBox(right + 3, listTop + (trackHeight - thumbHeight) * scroll / maxScroll, 2, thumbHeight, Theme.ACCENT)
+            val thumbY = listTop + (trackHeight - thumbHeight) * scroll / maxScroll
+            draw {
+                it.fill(right + 4, listTop, right + 6, listTop + trackHeight, Theme.CARD)
+                it.fill(right + 4, thumbY, right + 6, thumbY + thumbHeight, Theme.ACCENT)
+            }
         }
     }
 
-    private fun <T> addListActions(items: MutableList<T>, index: Int, y: Int, onEdit: () -> Unit) {
-        fun addAction(position: Int, symbol: String, key: String, color: Int = Theme.TEXT, onClick: () -> Unit) =
-            add(
-                FlatButton(right - ACTIONS_WIDTH + position * 17, y + 4, 15, 14, Component.literal(symbol), textColor = color, onClick = onClick)
-                    .withTooltip(text("action.$key")),
-            )
+    /** Whether the rows are wide enough to show the pattern next to the name. */
+    private val showsPatterns: Boolean get() = contentWidth >= 480
 
-        addAction(0, "↑", "move_up") { change { items.add(index - 1, items.removeAt(index)) } }.active = index > 0
-        addAction(1, "↓", "move_down") { change { items.add(index + 1, items.removeAt(index)) } }.active = index < items.lastIndex
-        addAction(2, "✎", "edit", onClick = onEdit)
-        addAction(3, "✕", "delete", Theme.DANGER) { change { items.removeAt(index) } }
+    /** A card with an icon, a name and details. [reserved] is the space on the right for buttons. */
+    private fun drawRow(y: Int, icon: Icon, color: Int, name: String, details: String, reserved: Int, pattern: String = "") {
+        draw { it.fillRounded(left, y, contentWidth, ROW_HEIGHT - 2, Theme.CARD) }
+        drawTile(icon, left + 4, y + 4, color)
+        var textWidth = contentWidth - 30 - reserved
+        if (pattern.isNotBlank() && showsPatterns) {
+            val patternWidth = textWidth / 2 - 8
+            textWidth /= 2
+            val x = left + 30 + textWidth
+            val shown = font.shorten(pattern, patternWidth - 10)
+            draw { it.fillRounded(x, y + 6, font.width(shown) + 10, 16, Theme.FIELD) }
+            drawText(shown, x + 5, y + 10, Theme.TEXT_MUTED, patternWidth)
+        }
+        drawText(name, left + 30, y + 5, maxWidth = textWidth)
+        drawText(details, left + 30, y + 16, Theme.TEXT_MUTED, textWidth)
     }
 
-    private fun addFooterButton(label: Component, x: Int, onClick: () -> Unit) {
-        add(FlatButton(x, bottom - 22, FOOTER_BUTTON_WIDTH, 16, label, onClick = onClick))
+    private fun drawEmpty(icon: Icon, key: String) {
+        val message = font.shorten(text(key).string, contentWidth)
+        val center = left + contentWidth / 2
+        val y = (listTop + bottom - 30) / 2 - 18
+        drawTile(icon, center - 10, y, Theme.TEXT_MUTED)
+        drawText(message, center - font.width(message) / 2, y + 26, Theme.TEXT_MUTED)
     }
 
-    private fun onOff(on: Boolean): Component = if (on) CommonComponents.OPTION_ON else CommonComponents.OPTION_OFF
+    private fun addIconButton(x: Int, y: Int, icon: Icon, label: Component, color: Int = Theme.TEXT_MUTED, onClick: () -> Unit) =
+        add(FlatButton(x, y, 16, 16, label, icon, ButtonStyle.QUIET, color = color, showLabel = false, onClick = onClick))
+            .withTooltip(label)
+
+    private fun <T> addListActions(items: MutableList<T>, index: Int, y: Int, x: Int, onEdit: () -> Unit) {
+        fun addAction(position: Int, icon: Icon, key: String, color: Int = Theme.TEXT_MUTED, onClick: () -> Unit) =
+            addIconButton(x + position * 17, y + 6, icon, text("action.$key"), color, onClick)
+
+        addAction(0, Icon.UP, "move_up") { change { items.add(index - 1, items.removeAt(index)) } }.active = index > 0
+        addAction(1, Icon.DOWN, "move_down") { change { items.add(index + 1, items.removeAt(index)) } }.active = index < items.lastIndex
+        addAction(2, Icon.EDIT, "edit", onClick = onEdit)
+        addAction(3, Icon.DELETE, "delete", Theme.DANGER) { change { items.removeAt(index) } }
+    }
 
     private fun change(edit: NoisegateConfig.() -> Unit) {
         config.edit()
@@ -212,9 +287,9 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     }
 
     private companion object {
-        const val ROW_HEIGHT = 25
-        const val ACTIONS_WIDTH = 69
-        const val FOOTER_BUTTON_WIDTH = 80
+        const val ROW_HEIGHT = 30
+        const val ACTIONS_WIDTH = 68
+        const val WINDOW_COLOR = 0xFF60A5FA.toInt()
         val GITHUB: URI = URI.create("https://github.com/Timonso-1")
         val CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
         val MERGE_WINDOWS = listOf(10, 30, 60, 300)

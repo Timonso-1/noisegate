@@ -16,7 +16,7 @@ class RuleEditorScreen(
     parent: Screen,
     private val rule: FilterRule,
     private val onSave: (FilterRule) -> Unit,
-) : EditorScreen(text("editor.rule"), parent) {
+) : EditorScreen(text("editor.rule"), Icon.RULES, parent) {
 
     private var testMessage = ""
     private var resultY = 0
@@ -24,20 +24,18 @@ class RuleEditorScreen(
     private var resultColor = Theme.TEXT_MUTED
 
     override fun buildForm() {
-        addInput(fieldLeft, nextRow("editor.name"), fieldWidth, text("editor.name"), rule.name) { rule.name = it }
-        addInput(fieldLeft, nextRow("editor.pattern"), fieldWidth, text("editor.pattern"), rule.pattern, exampleFor(rule.mode)) {
+        addInput(fieldLeft, nextRow("editor.name"), fieldWidth, fieldHeight, text("editor.name"), rule.name) { rule.name = it }
+        addInput(fieldLeft, nextRow("editor.pattern"), fieldWidth, fieldHeight, text("editor.pattern"), rule.pattern, exampleFor(rule.mode)) {
             rule.pattern = it
             updateResult()
         }
 
-        val matching = nextRow("editor.match")
-        addChoice(matching, 0, 2, "mode", MatchMode.entries, rule.mode) { rule.mode = it }
-        addChoice(matching, 1, 2, "scope", MessageScope.entries, rule.scope) { rule.scope = it }
-
-        addChoice(nextRow("editor.action"), 0, 1, "action", RuleAction.entries, rule.action) { rule.action = it }
+        addChoices(nextRow("editor.match"), "mode", MatchMode.entries, rule.mode, ".short") { rule.mode = it }
+        addChoices(nextRow("editor.messages"), "scope", MessageScope.entries, rule.scope, ".short") { rule.scope = it }
+        addActions(nextRow("editor.action"))
         when (rule.action) {
             RuleAction.REPLACE -> addInput(
-                fieldLeft, nextRow("editor.replacement"), fieldWidth, text("editor.replacement"), rule.replacement,
+                fieldLeft, nextRow("editor.replacement"), fieldWidth, fieldHeight, text("editor.replacement"), rule.replacement,
             ) {
                 rule.replacement = it
                 updateResult()
@@ -47,23 +45,37 @@ class RuleEditorScreen(
         }
 
         val switches = nextRow("editor.options")
-        addSwitch(switches, 0, 3, "editor.ignore_case", rule.ignoreCase) { rule.ignoreCase = it }
-        addSwitch(switches, 1, 3, "editor.evasion", rule.catchEvasion) { rule.catchEvasion = it }
+        addSwitch(switches, 0, 3, "editor.ignore_case", Icon.CASE, rule.ignoreCase) { rule.ignoreCase = it }
+        addSwitch(switches, 1, 3, "editor.evasion", Icon.MASK, rule.catchEvasion) { rule.catchEvasion = it }
             .active = rule.mode != MatchMode.REGEX
-        addSwitch(switches, 2, 3, "editor.sound", rule.sound) { rule.sound = it }
+        addSwitch(switches, 2, 3, "editor.sound", Icon.SOUND, rule.sound) { rule.sound = it }
 
         val test = nextRow("editor.test")
-        addInput(fieldLeft, test, fieldWidth, text("editor.test"), testMessage, text("editor.test.hint")) {
+        addInput(fieldLeft, test, fieldWidth, fieldHeight, text("editor.test"), testMessage, text("editor.test.hint")) {
             testMessage = it
             updateResult()
         }
-        resultY = test + 20
+        resultY = test + fieldHeight + 3
         updateResult()
+    }
+
+    /** One icon for each action and the name of the selected one behind them. */
+    private fun addActions(y: Int) {
+        RuleAction.entries.forEachIndexed { index, action ->
+            val label = text("action.${action.name.lowercase()}")
+            val button = FlatButton(fieldLeft + index * 28, y, 26, fieldHeight, label, Icon.of(action), isOn = { rule.action == action }, showLabel = false) {
+                rule.action = action
+                rebuildWidgets()
+            }
+            add(button.withTooltip(label))
+        }
+        val nameLeft = fieldLeft + RuleAction.entries.size * 28 + 4
+        drawText(text("action.${rule.action.name.lowercase()}").string, nameLeft, y + (fieldHeight - 8) / 2, maxWidth = right - nameLeft)
     }
 
     private fun addColors(y: Int) {
         Theme.HIGHLIGHT_COLORS.forEachIndexed { index, color ->
-            add(ColorButton(fieldLeft + index * 19, y, 16, color, { rule.color == color }) { rule.color = color })
+            add(ColorButton(fieldLeft + index * (fieldHeight + 3), y, fieldHeight, color, { rule.color == color }) { rule.color = color })
         }
     }
 

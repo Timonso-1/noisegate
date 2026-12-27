@@ -17,7 +17,7 @@ class TabEditorScreen(
     parent: Screen,
     private val tab: ChatTab,
     private val onSave: (ChatTab) -> Unit,
-) : EditorScreen(text("editor.tab"), parent) {
+) : EditorScreen(text("editor.tab"), Icon.TABS, parent) {
 
     /** Kept while the window is switched off, so switching it on again restores its place. */
     private val placement = tab.window ?: WindowPlacement()
@@ -26,24 +26,24 @@ class TabEditorScreen(
     private var example = ""
 
     override fun buildForm() {
-        addInput(fieldLeft, nextRow("editor.name"), fieldWidth, text("editor.name"), tab.name) {
+        addInput(fieldLeft, nextRow("editor.name"), fieldWidth, fieldHeight, text("editor.name"), tab.name) {
             tab.name = it
             updateSaveButton()
         }
-        addChoice(nextRow("editor.messages"), 0, 1, "scope", MessageScope.entries, tab.scope) { tab.scope = it }
-        addInput(fieldLeft, nextRow("editor.pattern"), fieldWidth, text("editor.pattern"), tab.pattern, exampleFor(tab.mode)) {
+        addChoices(nextRow("editor.messages"), "scope", MessageScope.entries, tab.scope, ".short") { tab.scope = it }
+        addInput(fieldLeft, nextRow("editor.pattern"), fieldWidth, fieldHeight, text("editor.pattern"), tab.pattern, exampleFor(tab.mode)) {
             tab.pattern = it
             updateResult()
         }
-        addChoice(nextRow("editor.match"), 0, 1, "mode", MatchMode.entries, tab.mode) { tab.mode = it }
+        addChoices(nextRow("editor.match"), "mode", MatchMode.entries, tab.mode, ".short") { tab.mode = it }
 
         val switches = nextRow("editor.options")
-        addSwitch(switches, 0, 3, "tabs.window", tab.window != null) { tab.window = if (it) placement else null }
-        addSwitch(switches, 1, 3, "tabs.also_in_chat", tab.alsoInMainChat) { tab.alsoInMainChat = it }
+        addSwitch(switches, 0, 3, "tabs.window", Icon.WINDOW, tab.window != null) { tab.window = if (it) placement else null }
+        addSwitch(switches, 1, 3, "tabs.also_in_chat", Icon.COPY, tab.alsoInMainChat) { tab.alsoInMainChat = it }
             .active = tab.window != null
-        addSwitch(switches, 2, 3, "tabs.only_highlighted", tab.onlyHighlighted) { tab.onlyHighlighted = it }
+        addSwitch(switches, 2, 3, "tabs.only_highlighted", Icon.HIGHLIGHT, tab.onlyHighlighted) { tab.onlyHighlighted = it }
 
-        resultY = switches + 22
+        resultY = switches + fieldHeight + 6
         updateResult()
     }
 

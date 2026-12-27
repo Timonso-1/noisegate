@@ -27,9 +27,10 @@ class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.t
     private val windowTabs: List<ChatTab> get() = Noisegate.config.tabs.filter { it.window != null }
 
     override fun init() {
-        val y = height / 2 + 14
-        addRenderableWidget(FlatButton(width / 2 - 92, y, 90, 16, text("layout.add"), onClick = ::addWindow))
-        addRenderableWidget(FlatButton(width / 2 + 2, y, 90, 16, CommonComponents.GUI_DONE, onClick = ::onClose))
+        val y = height / 2 + 18
+        val addButton = FlatButton(width / 2 - 92, y, 100, 16, text("layout.add"), Icon.ADD, ButtonStyle.PRIMARY, onClick = ::addWindow)
+        addRenderableWidget(addButton)
+        addRenderableWidget(FlatButton(width / 2 + 12, y, 80, 16, CommonComponents.GUI_DONE, onClick = ::onClose))
     }
 
     private fun addWindow() {
@@ -112,7 +113,7 @@ class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.t
             graphics.text(font, name, area.x + (area.width - font.width(name)) / 2, area.y + (area.height - 8) / 2, Theme.TEXT, true)
         }
         val hint = text(if (windowTabs.isEmpty()) "layout.empty" else "layout.hint")
-        graphics.fill(width / 2 - 96, height / 2 - 18, width / 2 + 96, height / 2 + 34, Theme.PANEL)
+        graphics.fillFramed(width / 2 - 98, height / 2 - 20, 196, 60, Theme.PANEL, Theme.BORDER)
         font.split(hint, 184).take(3).forEachIndexed { index, line ->
             graphics.text(font, line, width / 2 - 92, height / 2 - 14 + index * 9, Theme.TEXT, false)
         }
