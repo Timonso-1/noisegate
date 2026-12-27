@@ -65,6 +65,38 @@ public abstract class ChatComponentMixin implements FilterableChat {
         MessagePipeline.reset();
     }
 
+    /** Messages were added, deleted or filtered differently. */
+    @Inject(method = "refreshTrimmedMessages", at = @At("HEAD"))
+    private void noisegate$refreshWindows(CallbackInfo ci) {
+        ChatWindows.onHistoryChanged();
+    }
+
+    /** Leaves out Minecraft's own chat if the player has moved it. */
+    @Inject(
+        method = {
+            "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;III"
+                + "Lnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V",
+            "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;I"
+                + "Lnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V",
+        },
+        at = @At("HEAD"),
+        cancellable = true
+    )
+    private void noisegate$replaceMainChat(CallbackInfo ci, @Local(argsOnly = true) GuiGraphicsExtractor graphics) {
+        if (ChatWindows.replacesMainChat()) {
+            ChatWindows.draw(graphics);
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "scrollChat", at = @At("HEAD"), cancellable = true)
+    private void noisegate$scrollMainChat(int amount, CallbackInfo ci) {
+        if (ChatWindows.replacesMainChat()) {
+            ChatWindows.scrollMainChat(amount);
+            ci.cancel();
+        }
+    }
+
     /** The first signature belongs to Minecraft 26.3, the second one to 26.4. */
     @Inject(
         method = {
@@ -83,9 +115,12 @@ public abstract class ChatComponentMixin implements FilterableChat {
      * Makes links and commands work in the windows as they do in the normal chat.
      * Runs first, so the position and scale of the normal chat cannot affect the windows.
      */
-    @Inject(method = "captureClickableText", at = @At("HEAD"))
+    @Inject(method = "captureClickableText", at = @At("HEAD"), cancellable = true)
     private void noisegate$addClickableText(CallbackInfo ci, @Local(argsOnly = true) ActiveTextCollector collector) {
         ChatWindows.collectClickable(collector);
+        if (ChatWindows.replacesMainChat()) {
+            ci.cancel();
+        }
     }
 
     @Override

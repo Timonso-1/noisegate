@@ -14,6 +14,7 @@ object Theme {
     const val ACCENT_HOVER = 0xFF5EEAD4.toInt()
     const val ACCENT_DARK = 0xFF134E4A.toInt()
     const val ON_ACCENT = 0xFF06251F.toInt()
+    const val MAIN_CHAT = 0xFF60A5FA.toInt()
     const val DANGER = 0xFFF87171.toInt()
     const val TEXT = 0xFFE6EDF3.toInt()
     const val TEXT_MUTED = 0xFF8B9BAA.toInt()

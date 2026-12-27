@@ -6,6 +6,7 @@ package dev.timonso.noisegate.core
  */
 data class ChatTab(
     var name: String = "",
+    var enabled: Boolean = true,
     var scope: MessageScope = MessageScope.ALL,
     var onlyHighlighted: Boolean = false,
     var pattern: String = "",

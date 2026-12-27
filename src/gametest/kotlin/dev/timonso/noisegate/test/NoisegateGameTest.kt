@@ -97,7 +97,7 @@ class NoisegateGameTest : FabricClientGameTest {
             client.gui.screen()!!.children().filterIsInstance<EditBox>().first().value
         })
         capture(context, "chat-highlights")
-        clickButton(context, "All")
+        clickButton(context, "Chat")
     }
 
     private fun checkSettings(context: ClientGameTestContext) {
@@ -166,17 +166,61 @@ class NoisegateGameTest : FabricClientGameTest {
         context.waitTick()
         context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTick()
-        context.input.moveCursor(-100 * scale, 30 * scale)
+        context.input.moveCursor(-80 * scale, 30 * scale)
         context.waitTicks(2)
         capture(context, "arrange")
         context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(2)
-        checkEquals(before.copy(x = before.x - 100, y = before.y + 30), context.fromClient { ChatWindows.windows.first().area() })
+        checkEquals(before.copy(x = before.x - 80, y = before.y + 30), context.fromClient { ChatWindows.windows.first().area() })
+
+        checkMainChat(context, scale)
 
         context.setScreen { TabEditorScreen(NoisegateScreen(null), joins.duplicate()) {} }
         context.waitTicks(2)
         capture(context, "editor-window")
         context.setScreen { null }
+    }
+
+    private fun checkMainChat(context: ClientGameTestContext, scale: Double) {
+        checkEquals(false, context.fromClient { ChatWindows.replacesMainChat() })
+        val original = context.fromClient { client ->
+            val screen = client.gui.screen()!!
+            ChatWindows.defaultMainPlacement(screen.width, screen.height).areaOn(screen.width, screen.height)
+        }
+        context.input.setCursorPos((original.x + 10) * scale, (original.y + 10) * scale)
+        context.waitTick()
+        context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTick()
+        context.input.moveCursor(40 * scale, -10 * scale)
+        context.waitTicks(2)
+        context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(2)
+        checkEquals(true, context.fromClient { ChatWindows.replacesMainChat() })
+        val moved = context.fromClient { client ->
+            Noisegate.config.mainChat!!.areaOn(client.gui.screen()!!.width, client.gui.screen()!!.height)
+        }
+        checkEquals(original.copy(x = original.x + 40, y = original.y - 10), moved)
+
+        // The moved chat has to react to clicks and must not show what belongs to a window.
+        context.onClient { client ->
+            val warp = Component.literal("Click here to visit the market").withStyle { it.withClickEvent(ClickEvent.SuggestCommand("/warp")) }
+            client.gui.hud.chat.addServerSystemMessage(warp)
+        }
+        context.setScreen { ChatScreen("", false) }
+        context.waitTicks(2)
+        capture(context, "main-chat-moved")
+        clickAt(context, moved.x + 90.0, moved.bottom - 4.0)
+        checkEquals("/warp", context.fromClient { client ->
+            client.gui.screen()!!.children().filterIsInstance<EditBox>().first().value
+        })
+
+        // Hiding a tab removes its window, but the main chat stays.
+        context.onClient {
+            Noisegate.config.tabs.forEach { it.enabled = false }
+            Noisegate.saveAndApply()
+            checkEquals(0, ChatWindows.windows.size)
+            checkEquals(1, ChatTabs.views.size)
+        }
     }
 
     private fun checkShortcuts(context: ClientGameTestContext) {

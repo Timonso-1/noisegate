@@ -63,6 +63,13 @@ class WindowLayoutTest {
     }
 
     @Test
+    fun canBeForcedToStand() {
+        val layout = WindowLayout(top, 360, showsTitle = true, mayHang = false)
+        assertEquals(top.bottom, layout.text.bottom)
+        assertEquals(top.y, layout.title!!.y)
+    }
+
+    @Test
     fun smallWindowsHaveTheirTitleOutside() {
         assertEquals(Area(0, 38, 200, 12), WindowLayout(Area(0, 20, 200, 18), 360, showsTitle = true).title)
         assertEquals(Area(0, 330, 200, 12), WindowLayout(Area(0, 342, 200, 18), 360, showsTitle = true).title)

@@ -9,6 +9,8 @@ data class NoisegateConfig(
     var mergeWindowSeconds: Int = 60,
     var rules: MutableList<FilterRule> = defaultRules(),
     var tabs: MutableList<ChatTab> = defaultTabs(),
+    /** Where the main chat is, or null for the place and size that Minecraft gives it. */
+    var mainChat: WindowPlacement? = null,
 ) {
     companion object {
         /** Examples to start from. They are disabled, so a fresh install changes nothing. */
@@ -39,7 +41,6 @@ data class NoisegateConfig(
         )
 
         fun defaultTabs(): MutableList<ChatTab> = mutableListOf(
-            ChatTab(name = "All"),
             ChatTab(name = "Players", scope = MessageScope.PLAYERS),
             ChatTab(name = "System", scope = MessageScope.SYSTEM),
             ChatTab(name = "Highlights", onlyHighlighted = true),

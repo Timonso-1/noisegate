@@ -92,14 +92,12 @@
   "noisegate.tabs.preview": "Matches %s of the last %s messages",
   "noisegate.layout.title": "Arrange",
   "noisegate.layout.add": "New window",
-  "noisegate.layout.hint": "Drag to move, pull the corner to resize, right-click to edit.",
-  "noisegate.layout.empty": "No windows yet. Create one and drag it where you want it.",
+  "noisegate.layout.hint": "Drag to move, pull the corner to resize. Right-click edits a window or resets the main chat.",
   "noisegate.filter": "Filter",
   "noisegate.page.rules.info": "Run from top to bottom",
   "noisegate.page.tabs.info": "Your views of the chat",
   "noisegate.page.log.info": "Hidden and changed messages",
   "noisegate.page.options.info": "Applies to the whole chat",
-  "noisegate.tabs.empty": "No tabs yet",
   "noisegate.editor.tab_only": "Tab",
   "noisegate.mode.contains.short": "Contains",
   "noisegate.mode.word.short": "Word",
@@ -110,5 +108,9 @@
   "noisegate.scope.players.short": "Players",
   "noisegate.scope.system.short": "System",
   "noisegate.tabs.preview.wrong_scope": "%s match the pattern, but \"Messages\" excludes them",
-  "noisegate.tabs.preview.not_highlighted": "%s match the pattern, but no rule highlights them"
+  "noisegate.tabs.preview.not_highlighted": "%s match the pattern, but no rule highlights them",
+  "noisegate.main_chat": "Main chat",
+  "noisegate.main_chat.tab": "Chat",
+  "noisegate.main_chat.info": "Always there · original place",
+  "noisegate.main_chat.moved": "Always there · moved by you"
 }

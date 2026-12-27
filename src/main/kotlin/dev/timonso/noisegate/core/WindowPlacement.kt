@@ -52,11 +52,11 @@ data class WindowPlacement(
 
 /**
  * Divides a window into its text and, while the chat is open, a title.
- * Windows in the upper half hang from their top edge, the others stand on their bottom edge.
+ * Windows in the upper half hang from their top edge if they [mayHang], the others stand on their bottom edge.
  * The title is always on the other side, so the text does not move when the chat is opened.
  */
-class WindowLayout(area: Area, screenHeight: Int, showsTitle: Boolean) {
-    val hangs: Boolean = area.y + area.height / 2 < screenHeight / 2
+class WindowLayout(area: Area, screenHeight: Int, showsTitle: Boolean, mayHang: Boolean = true) {
+    val hangs: Boolean = mayHang && area.y + area.height / 2 < screenHeight / 2
     val title: Area?
     val text: Area
 
