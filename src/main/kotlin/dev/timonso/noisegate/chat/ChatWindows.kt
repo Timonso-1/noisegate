@@ -18,7 +18,9 @@ import net.minecraft.util.FormattedCharSequence
 object ChatWindows {
     private class Line(val message: ShownMessage, val text: FormattedCharSequence)
 
-    abstract class Window(private val title: String, val placement: WindowPlacement) {
+    abstract class Window(
+        private val title: String, val placement: WindowPlacement, private val mayHang: Boolean = true,
+    ) {
         private var lines = emptyList<Line>()
         private var wrappedWidth = 0
         private var scroll = 0
@@ -37,7 +39,7 @@ object ChatWindows {
         }
 
         private fun layout(focused: Boolean): WindowLayout =
-            WindowLayout(area(), Minecraft.getInstance().window.guiScaledHeight, showsTitle = focused)
+            WindowLayout(area(), Minecraft.getInstance().window.guiScaledHeight, focused, mayHang)
 
         fun scrollBy(amount: Int) {
             // Scrolling is only possible while the chat is open.
@@ -134,8 +136,9 @@ object ChatWindows {
         override fun messages(): List<ShownMessage> = ChatHistory.messages.filter { shows(it.info) }
     }
 
-    /** Takes the place of Minecraft's own chat once it was moved or resized. */
-    class MainWindow(placement: WindowPlacement) : Window(Noisegate.text("main_chat.tab").string, placement) {
+    /** Takes the place of Minecraft's own chat once it was moved or resized. New messages are always at the bottom edge. */
+    class MainWindow(placement: WindowPlacement) :
+        Window(Noisegate.text("main_chat.tab").string, placement, mayHang = false) {
 
         /** Reads Minecraft's list, so messages that a moderator deletes disappear here as well. */
         override fun messages(): List<ShownMessage> {
