@@ -3,19 +3,18 @@ package dev.timonso.noisegate.chat
 import dev.timonso.noisegate.Noisegate
 import dev.timonso.noisegate.compat.Versioned
 import dev.timonso.noisegate.core.RepeatDetector
+import dev.timonso.noisegate.core.Timestamp
 import dev.timonso.noisegate.core.Verdict
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.chat.GuiMessageTag
 import net.minecraft.network.chat.Component
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 
 /** The way of a message from arriving at the client to being added to the chat. */
 object MessagePipeline {
     class Output(val content: Component, val tag: GuiMessageTag?)
 
-    private val clock = DateTimeFormatter.ofPattern("HH:mm")
     private val repeats = RepeatDetector()
 
     /** Called by ChatComponentMixin. Returns null if the message must not be shown. */
@@ -80,8 +79,10 @@ object MessagePipeline {
     private fun decorate(content: Component, count: Int): Component {
         // Always a new component, because MessageInfo tells messages apart by identity.
         val result = Component.empty()
-        if (Noisegate.config.timestamps) {
-            result.append(Component.literal("[${LocalTime.now().format(clock)}] ").withStyle(ChatFormatting.DARK_GRAY))
+        val config = Noisegate.config
+        if (config.timestamps) {
+            val time = Timestamp.format(LocalTime.now(), config.timestampTwelveHours, config.timestampSeconds)
+            result.append(Component.literal("[$time] ").withStyle { it.withColor(config.timestampColor) })
         }
         result.append(content)
         if (count > 1) result.append(Component.literal(" (x$count)").withStyle(ChatFormatting.GRAY))

@@ -112,5 +112,10 @@
   "noisegate.main_chat": "Hauptchat",
   "noisegate.main_chat.tab": "Chat",
   "noisegate.main_chat.info": "Immer da · normaler Platz",
-  "noisegate.main_chat.moved": "Immer da · von dir verschoben"
+  "noisegate.main_chat.moved": "Immer da · von dir verschoben",
+  "noisegate.options.twelve_hours": "12-Stunden-Format",
+  "noisegate.options.twelve_hours.info": "9:04 PM statt 21:04",
+  "noisegate.options.timestamp_seconds": "Sekunden",
+  "noisegate.options.timestamp_seconds.info": "Zeigt auch die Sekunden",
+  "noisegate.options.timestamp_color": "Farbe"
 }

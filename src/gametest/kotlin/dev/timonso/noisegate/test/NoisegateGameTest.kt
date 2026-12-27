@@ -46,6 +46,7 @@ class NoisegateGameTest : FabricClientGameTest {
             checkSettings(context)
             checkShortcuts(context)
             checkWindows(context)
+            checkTimestamps(context)
         }
     }
 
@@ -236,6 +237,17 @@ class NoisegateGameTest : FabricClientGameTest {
         context.input.pressKey(InputConstants.KEY_RETURN)
         context.waitForScreen(NoisegateScreen::class.java)
         context.setScreen { null }
+    }
+
+    private fun checkTimestamps(context: ClientGameTestContext) = context.onClient { client ->
+        Noisegate.config.timestamps = true
+        Noisegate.config.timestampTwelveHours = true
+        Noisegate.config.timestampSeconds = true
+        Noisegate.config.timestampColor = 0xFACC15
+        client.gui.hud.chat.addServerSystemMessage(Component.literal("What time is it?"))
+        val shown = FilterableChat.current().noisegateMessages().first().content()
+        check(shown.string.matches(Regex("""\[\d{1,2}:\d\d:\d\d [AP]M] What time is it\?"""))) { shown.string }
+        checkEquals(0xFACC15, shown.siblings.first().style.color!!.value)
     }
 
     /** Takes a screenshot and makes sure that no buttons overlap or leave the window. */

@@ -23,6 +23,9 @@ object Theme {
     /** Choices for highlight rules, without alpha. */
     val HIGHLIGHT_COLORS = listOf(0x2DD4BF, 0x60A5FA, 0xA78BFA, 0xF472B6, 0xF87171, 0xFB923C, 0xFACC15, 0x4ADE80)
 
+    /** Choices for the time in front of messages: three greys and the highlight colours. */
+    val TIMESTAMP_COLORS = listOf(0x555555, 0xAAAAAA, 0xFFFFFF) + HIGHLIGHT_COLORS
+
     fun opaque(rgb: Int): Int = rgb or (0xFF shl 24)
 
     /** The same colour, but only slightly visible. Used behind icons. */
