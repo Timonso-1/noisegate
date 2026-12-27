@@ -2,10 +2,14 @@ package dev.timonso.noisegate.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.sugar.Local;
 import dev.timonso.noisegate.chat.ChatTabs;
+import dev.timonso.noisegate.chat.ChatWindows;
 import dev.timonso.noisegate.chat.FilterableChat;
 import dev.timonso.noisegate.chat.MessagePipeline;
 import java.util.List;
+import net.minecraft.client.gui.ActiveTextCollector;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.multiplayer.chat.GuiMessageSource;
@@ -54,6 +58,31 @@ public abstract class ChatComponentMixin implements FilterableChat {
         if (!ChatTabs.shows(message.content())) {
             ci.cancel();
         }
+    }
+
+    @Inject(method = "clearMessages", at = @At("HEAD"))
+    private void noisegate$clearWindows(CallbackInfo ci) {
+        MessagePipeline.reset();
+    }
+
+    /** The first signature belongs to Minecraft 26.3, the second one to 26.4. */
+    @Inject(
+        method = {
+            "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;III"
+                + "Lnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V",
+            "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;I"
+                + "Lnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V",
+        },
+        at = @At("TAIL")
+    )
+    private void noisegate$drawWindows(CallbackInfo ci, @Local(argsOnly = true) GuiGraphicsExtractor graphics) {
+        ChatWindows.draw(graphics);
+    }
+
+    /** Makes links, commands and hover texts work in the windows as they do in the normal chat. */
+    @Inject(method = "captureClickableText", at = @At("TAIL"))
+    private void noisegate$addClickableText(CallbackInfo ci, @Local(argsOnly = true) ActiveTextCollector collector) {
+        ChatWindows.collectClickable(collector);
     }
 
     @Override

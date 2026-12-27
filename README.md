@@ -20,6 +20,7 @@
 - **Evasion check** that also finds spellings such as `b4d`, `b.a.d` or `bäd`
 - **Live preview** in the rule editor: type a message and see what the rule does to it
 - **Chat tabs** with their own filters and a counter for unread messages
+- **Chat windows** that can be placed anywhere, for example for team chat, joins or deaths
 - **Repeats** are merged into one line with a counter
 - **Log** of everything that was hidden or changed, so nothing gets lost
 - **Timestamps**, optional
@@ -58,6 +59,15 @@ Rules run from top to bottom:
 "Starts with" and "Exact" look at the whole line, including a name such as `<Steve>`.
 
 `{player}` in a pattern stands for your own name.
+
+### Chat windows
+
+A window is a tab with its own place on the screen. Open "Arrange" with the button next to the chat tabs or on the
+"Tabs & windows" page. Drag a window to move it, pull its corner to resize it and right-click it to edit it.
+Windows snap to the edges of the screen and to each other. The editor shows how many of the latest messages match.
+
+Messages in a window disappear from the normal chat unless "Main chat too" is switched on.
+Links, commands and hover texts work in windows as well, and the mouse wheel scrolls them.
 
 | Command | Effect |
 |---|---|

@@ -1,6 +1,7 @@
 package dev.timonso.noisegate
 
 import dev.timonso.noisegate.chat.ChatTabs
+import dev.timonso.noisegate.chat.ChatWindows
 import dev.timonso.noisegate.config.ConfigStore
 import dev.timonso.noisegate.core.FilterEngine
 import dev.timonso.noisegate.core.NoisegateConfig
@@ -39,6 +40,7 @@ object Noisegate {
 
     private fun rebuild() {
         engine = FilterEngine(config.rules, playerName)
+        ChatWindows.rebuild(config.tabs, playerName)
         ChatTabs.rebuild(config.tabs, playerName)
     }
 

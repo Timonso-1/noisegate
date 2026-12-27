@@ -5,6 +5,7 @@ import dev.timonso.noisegate.chat.ChatTabs
 import net.fabricmc.fabric.api.client.screen.v1.Screens
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ChatScreen
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 
 /** The row of tabs between the messages and the input field. */
@@ -23,11 +24,15 @@ object ChatTabBar {
             widgets.add(button)
             x += button.width + 2
         }
-        widgets.add(
-            object : ChatButton(x, y, HEIGHT + 2, HEIGHT, Component.literal("⚙"), { false }, {
-                Minecraft.getInstance().gui.setScreen(NoisegateScreen(null))
-            }) {}.withTooltip(Noisegate.text("title")),
-        )
+        fun addShortcut(symbol: String, tooltip: String, target: () -> Screen) {
+            val button = ChatButton(x, y, HEIGHT + 2, HEIGHT, Component.literal(symbol), { false }) {
+                Minecraft.getInstance().gui.setScreen(target())
+            }
+            widgets.add(button.withTooltip(Noisegate.text(tooltip)))
+            x += button.width + 2
+        }
+        addShortcut("✥", "layout.title") { LayoutScreen(null) }
+        addShortcut("⚙", "title") { NoisegateScreen(null) }
     }
 
     /** Never takes the focus, otherwise typing would stop working after a click. */

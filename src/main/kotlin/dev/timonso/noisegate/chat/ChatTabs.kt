@@ -2,20 +2,17 @@ package dev.timonso.noisegate.chat
 
 import dev.timonso.noisegate.Noisegate
 import dev.timonso.noisegate.core.ChatTab
-import dev.timonso.noisegate.core.PatternMatcher
+import dev.timonso.noisegate.core.TabFilter
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 
 /** Decides which messages the selected tab shows and counts the unread ones in the others. */
 object ChatTabs {
-    class View(val tab: ChatTab, private val matcher: PatternMatcher?) {
+    class View(val tab: ChatTab, playerName: String) {
+        private val filter = TabFilter(tab, playerName)
         var unread = 0
 
-        fun shows(info: MessageInfo): Boolean {
-            if (!tab.scope.includes(info.fromPlayer)) return false
-            if (tab.onlyHighlighted && !info.highlighted) return false
-            return tab.pattern.isBlank() || matcher?.matches(info.text) == true
-        }
+        fun shows(info: MessageInfo): Boolean = filter.shows(info.text, info.fromPlayer, info.highlighted)
     }
 
     var views: List<View> = emptyList()
@@ -27,7 +24,7 @@ object ChatTabs {
         get() = Noisegate.config.enabled && Noisegate.config.showTabs && views.isNotEmpty()
 
     fun rebuild(tabs: List<ChatTab>, playerName: String) {
-        views = tabs.map { View(it, PatternMatcher.compile(it.pattern, it.mode, playerName = playerName)) }
+        views = tabs.filter { it.window == null }.map { View(it, playerName) }
         selected = selected.coerceIn(0, (views.size - 1).coerceAtLeast(0))
         refreshChat()
     }
@@ -40,11 +37,14 @@ object ChatTabs {
 
     /** Called by ChatComponentMixin for every message that is about to become visible. */
     @JvmStatic
-    fun shows(content: Component): Boolean = !isActive || views[selected].shows(MessageInfo.of(content))
+    fun shows(content: Component): Boolean {
+        val info = MessageInfo.of(content)
+        return !ChatWindows.claims(info) && (!isActive || views[selected].shows(info))
+    }
 
     /** A message is unread in every tab that shows it unless the selected tab shows it as well. */
     fun countUnread(info: MessageInfo) {
-        if (!isActive || views[selected].shows(info)) return
+        if (!isActive || ChatWindows.claims(info) || views[selected].shows(info)) return
         views.filter { it.shows(info) }.forEach { it.unread++ }
     }
 
