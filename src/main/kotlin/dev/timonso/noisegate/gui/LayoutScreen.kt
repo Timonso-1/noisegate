@@ -3,6 +3,7 @@ package dev.timonso.noisegate.gui
 import com.mojang.blaze3d.platform.InputConstants
 import dev.timonso.noisegate.Noisegate
 import dev.timonso.noisegate.Noisegate.text
+import dev.timonso.noisegate.chat.ChatWindows
 import dev.timonso.noisegate.compat.VersionedScreen
 import dev.timonso.noisegate.core.Area
 import dev.timonso.noisegate.core.ChatTab
@@ -17,16 +18,29 @@ import kotlin.math.roundToInt
 /** Moves and resizes the chat windows with the mouse while the game stays visible. */
 class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.title")) {
 
+    /** Something that can be moved. The main chat has no [tab]. */
+    private class Item(val name: String, val placement: WindowPlacement, val tab: ChatTab?)
+
     /** The window that is being changed. [offsetX] and [offsetY] are the distance to the grabbed point. */
-    private class Drag(val placement: WindowPlacement, val resizing: Boolean, val offsetX: Double, val offsetY: Double)
+    private class Drag(val item: Item, val resizing: Boolean, val offsetX: Double, val offsetY: Double)
 
     private var drag: Drag? = null
 
     override val blursGame: Boolean get() = false
 
-    private val windowTabs: List<ChatTab> get() = Noisegate.config.tabs.filter { it.window != null }
+    private var items = emptyList<Item>()
+
+    /** The main chat comes first, so the windows are above it and can be grabbed there. */
+    private fun collectItems(): List<Item> {
+        val mainPlacement = Noisegate.config.mainChat ?: ChatWindows.defaultMainPlacement(width, height)
+        val mainChat = Item(text("main_chat").string, mainPlacement, null)
+        return listOf(mainChat) + Noisegate.config.tabs.filter { it.enabled }.mapNotNull { tab ->
+            tab.window?.let { Item(tab.name, it, tab) }
+        }
+    }
 
     override fun init() {
+        items = collectItems()
         val y = height / 2 + 18
         val addButton = FlatButton(width / 2 - 92, y, 100, 16, text("layout.add"), Icon.ADD, ButtonStyle.PRIMARY, onClick = ::addWindow)
         addRenderableWidget(addButton)
@@ -47,6 +61,12 @@ class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.t
         )
     }
 
+    private fun resetMainChat() {
+        Noisegate.config.mainChat = null
+        Noisegate.saveAndApply()
+        items = collectItems()
+    }
+
     private fun areaOf(placement: WindowPlacement): Area = placement.areaOn(width, height)
 
     private fun isOnHandle(area: Area, x: Double, y: Double): Boolean =
@@ -55,18 +75,21 @@ class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.t
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
         if (super.mouseClicked(event, doubleClick)) return true
 
-        val tab = windowTabs.lastOrNull { areaOf(it.window!!).contains(event.x(), event.y()) } ?: return false
-        val placement = tab.window!!
-        val area = areaOf(placement)
+        val item = items.lastOrNull { areaOf(it.placement).contains(event.x(), event.y()) } ?: return false
+        val area = areaOf(item.placement)
         if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
-            val index = Noisegate.config.tabs.indexOfFirst { it === tab }
-            edit(tab.duplicate()) { Noisegate.config.tabs[index] = it }
+            if (item.tab == null) {
+                resetMainChat()
+            } else {
+                val index = Noisegate.config.tabs.indexOfFirst { it === item.tab }
+                edit(item.tab.duplicate()) { Noisegate.config.tabs[index] = it }
+            }
         } else {
             val resizing = isOnHandle(area, event.x(), event.y())
             drag = if (resizing) {
-                Drag(placement, true, area.right - event.x(), area.bottom - event.y())
+                Drag(item, true, area.right - event.x(), area.bottom - event.y())
             } else {
-                Drag(placement, false, area.x - event.x(), area.y - event.y())
+                Drag(item, false, area.x - event.x(), area.y - event.y())
             }
         }
         return true
@@ -76,16 +99,22 @@ class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.t
         val current = drag ?: return super.mouseDragged(event, deltaX, deltaY)
         val x = (event.x() + current.offsetX).roundToInt()
         val y = (event.y() + current.offsetY).roundToInt()
-        val area = areaOf(current.placement)
+        val placement = current.item.placement
+        val area = areaOf(placement)
 
         val changed = if (current.resizing) {
             val newWidth = (x - area.x).coerceIn(WindowPlacement.MIN_WIDTH, width - area.x)
             area.copy(width = newWidth, height = (y - area.y).coerceIn(WindowPlacement.LINE_HEIGHT, height - area.y))
         } else {
-            val others = windowTabs.mapNotNull { it.window }.filter { it !== current.placement }.map(::areaOf)
+            val others = items.map { it.placement }.filter { it !== placement }.map(::areaOf)
             Snapping.snap(area.copy(x = x, y = y), others, width, height)
         }
-        current.placement.place(changed, width, height)
+        placement.place(changed, width, height)
+        if (current.item.tab == null && Noisegate.config.mainChat == null) {
+            // From now on the mod draws the main chat, so it follows the mouse.
+            Noisegate.config.mainChat = placement
+            Noisegate.saveAndApply()
+        }
         return true
     }
 
@@ -99,9 +128,9 @@ class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.t
     }
 
     override fun drawBelowWidgets(graphics: GuiGraphicsExtractor) {
-        for (tab in windowTabs) {
-            val area = areaOf(tab.window!!)
-            val color = if (drag?.placement === tab.window) Theme.TEXT else Theme.ACCENT
+        for (item in items) {
+            val area = areaOf(item.placement)
+            val color = if (drag?.item === item) Theme.TEXT else if (item.tab == null) Theme.MAIN_CHAT else Theme.ACCENT
             graphics.fill(area.x, area.y, area.right, area.bottom, BOX)
             graphics.fill(area.x, area.y, area.right, area.y + 1, color)
             graphics.fill(area.x, area.bottom - 1, area.right, area.bottom, color)
@@ -109,10 +138,10 @@ class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.t
             graphics.fill(area.right - 1, area.y, area.right, area.bottom, color)
             graphics.fill(area.right - HANDLE_SIZE, area.bottom - HANDLE_SIZE, area.right, area.bottom, color)
 
-            val name = font.plainSubstrByWidth(tab.name, area.width - 8)
+            val name = font.plainSubstrByWidth(item.name, area.width - 8)
             graphics.text(font, name, area.x + (area.width - font.width(name)) / 2, area.y + (area.height - 8) / 2, Theme.TEXT, true)
         }
-        val hint = text(if (windowTabs.isEmpty()) "layout.empty" else "layout.hint")
+        val hint = text("layout.hint")
         graphics.fillFramed(width / 2 - 98, height / 2 - 20, 196, 60, Theme.PANEL, Theme.BORDER)
         font.split(hint, 184).take(3).forEachIndexed { index, line ->
             graphics.text(font, line, width / 2 - 92, height / 2 - 14 + index * 9, Theme.TEXT, false)

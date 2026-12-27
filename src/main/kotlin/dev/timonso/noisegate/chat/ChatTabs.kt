@@ -6,7 +6,10 @@ import dev.timonso.noisegate.core.TabFilter
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 
-/** Decides which messages the selected tab shows and counts the unread ones in the others. */
+/**
+ * Decides which messages the main chat shows and counts the unread ones of the other tabs.
+ * The first tab always exists and shows everything that is not in a window.
+ */
 object ChatTabs {
     class View(val tab: ChatTab, playerName: String) {
         private val filter = TabFilter(tab, playerName)
@@ -23,8 +26,11 @@ object ChatTabs {
     private val isActive: Boolean
         get() = Noisegate.config.enabled && Noisegate.config.showTabs && views.isNotEmpty()
 
+    private fun mainTab() = ChatTab(name = Noisegate.text("main_chat.tab").string)
+
     fun rebuild(tabs: List<ChatTab>, playerName: String) {
-        views = tabs.filter { it.window == null }.map { View(it, playerName) }
+        val shown = tabs.filter { it.enabled && it.window == null }
+        views = (listOf(mainTab()) + shown).map { View(it, playerName) }
         selected = selected.coerceIn(0, (views.size - 1).coerceAtLeast(0))
         refreshChat()
     }

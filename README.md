@@ -66,6 +66,9 @@ A window is a tab with its own place on the screen. Open "Arrange" with the butt
 "Tabs & windows" page. Drag a window to move it, pull its corner to resize it and right-click it to edit it.
 Windows snap to the edges of the screen and to each other. The editor shows how many of the latest messages match.
 
+The main chat always exists. It can be moved and resized in the same way, a right-click puts it back to its original place.
+Every other tab and window can be switched off without deleting it.
+
 Messages in a window disappear from the normal chat unless "Main chat too" is switched on.
 While the chat is open, every window shows its frame and name, even if it is empty.
 Links, commands and hover texts work in windows as well, and the mouse wheel scrolls them.

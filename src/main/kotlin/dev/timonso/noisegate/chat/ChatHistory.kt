@@ -4,8 +4,13 @@ import net.minecraft.client.multiplayer.chat.GuiMessageTag
 import net.minecraft.network.chat.Component
 
 /** A message as it is shown, together with the moment it arrived. */
-class ShownMessage(val content: Component, val info: MessageInfo, val tag: GuiMessageTag?) {
-    private val arrived = System.currentTimeMillis()
+class ShownMessage(
+    val content: Component,
+    val info: MessageInfo,
+    val tag: GuiMessageTag?,
+    private val arrived: Long = System.currentTimeMillis(),
+) {
+    /** Milliseconds since the message arrived. */
     val age: Long get() = System.currentTimeMillis() - arrived
 }
 

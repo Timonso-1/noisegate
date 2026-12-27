@@ -92,14 +92,12 @@
   "noisegate.tabs.preview": "Trifft %s der letzten %s Nachrichten",
   "noisegate.layout.title": "Anordnen",
   "noisegate.layout.add": "Neues Fenster",
-  "noisegate.layout.hint": "Ziehen zum Verschieben, Ecke für die Größe, Rechtsklick zum Bearbeiten.",
-  "noisegate.layout.empty": "Noch keine Fenster. Leg eins an und zieh es an die richtige Stelle.",
+  "noisegate.layout.hint": "Ziehen: verschieben, Ecke: Größe. Rechtsklick: Fenster bearbeiten oder Hauptchat zurücksetzen.",
   "noisegate.filter": "Filter",
   "noisegate.page.rules.info": "Laufen von oben nach unten",
   "noisegate.page.tabs.info": "Deine Ansichten vom Chat",
   "noisegate.page.log.info": "Ausgeblendetes und Geändertes",
   "noisegate.page.options.info": "Gelten für den ganzen Chat",
-  "noisegate.tabs.empty": "Noch keine Tabs",
   "noisegate.editor.tab_only": "Tab",
   "noisegate.mode.contains.short": "Enthält",
   "noisegate.mode.word.short": "Wort",
@@ -110,5 +108,9 @@
   "noisegate.scope.players.short": "Spieler",
   "noisegate.scope.system.short": "System",
   "noisegate.tabs.preview.wrong_scope": "%s passen zum Muster, aber „Nachrichten“ schließt sie aus",
-  "noisegate.tabs.preview.not_highlighted": "%s passen zum Muster, sind aber von keiner Regel markiert"
+  "noisegate.tabs.preview.not_highlighted": "%s passen zum Muster, sind aber von keiner Regel markiert",
+  "noisegate.main_chat": "Hauptchat",
+  "noisegate.main_chat.tab": "Chat",
+  "noisegate.main_chat.info": "Immer da · normaler Platz",
+  "noisegate.main_chat.moved": "Immer da · von dir verschoben"
 }

@@ -18,17 +18,13 @@ import net.minecraft.util.FormattedCharSequence
 object ChatWindows {
     private class Line(val message: ShownMessage, val text: FormattedCharSequence)
 
-    class Window(private val tab: ChatTab, val placement: WindowPlacement, playerName: String) {
-        private val filter = TabFilter(tab, playerName)
-        private val exclusive = !tab.alsoInMainChat
+    abstract class Window(private val title: String, val placement: WindowPlacement) {
         private var lines = emptyList<Line>()
         private var wrappedWidth = 0
         private var scroll = 0
 
-        fun shows(info: MessageInfo): Boolean = filter.shows(info.text, info.fromPlayer, info.highlighted)
-
-        /** Whether the normal chat leaves out this message, because it has its place here. */
-        fun claims(info: MessageInfo): Boolean = exclusive && shows(info)
+        /** Everything that belongs into this window, oldest first. */
+        protected abstract fun messages(): List<ShownMessage>
 
         /** Wraps the messages again the next time the window is drawn. */
         fun invalidate() {
@@ -83,7 +79,7 @@ object ChatWindows {
         /** Looks like a selected tab of the tab bar. */
         private fun drawTitle(graphics: GuiGraphicsExtractor, title: Area) {
             val font = Minecraft.getInstance().font
-            val name = font.plainSubstrByWidth(tab.name, title.width - 8)
+            val name = font.plainSubstrByWidth(this.title, title.width - 8)
             val right = title.x + font.width(name) + 8
             graphics.fill(title.x, title.y, right, title.bottom, Theme.ACCENT_DARK)
             graphics.fill(title.x, title.bottom - 1, title.right, title.bottom, Theme.ACCENT)
@@ -118,42 +114,88 @@ object ChatWindows {
             if (width == wrappedWidth) return
             wrappedWidth = width
             val font = Minecraft.getInstance().font
-            lines = ChatHistory.messages.filter { shows(it.info) }.flatMap { message ->
+            lines = messages().flatMap { message ->
                 font.split(message.content, width - TEXT_OFFSET - 2).map { Line(message, it) }
             }
             scrollBy(0)
         }
     }
 
+    /** A window with the messages of one tab. */
+    class TabWindow(tab: ChatTab, placement: WindowPlacement, playerName: String) : Window(tab.name, placement) {
+        private val filter = TabFilter(tab, playerName)
+        private val exclusive = !tab.alsoInMainChat
+
+        private fun shows(info: MessageInfo): Boolean = filter.shows(info.text, info.fromPlayer, info.highlighted)
+
+        /** Whether the main chat leaves out this message, because it has its place here. */
+        fun claims(info: MessageInfo): Boolean = exclusive && shows(info)
+
+        override fun messages(): List<ShownMessage> = ChatHistory.messages.filter { shows(it.info) }
+    }
+
+    /** Takes the place of Minecraft's own chat once it was moved or resized. */
+    class MainWindow(placement: WindowPlacement) : Window(Noisegate.text("main_chat.tab").string, placement) {
+
+        /** Reads Minecraft's list, so messages that a moderator deletes disappear here as well. */
+        override fun messages(): List<ShownMessage> {
+            val now = System.currentTimeMillis()
+            val ticks = Minecraft.getInstance().gui.hud.guiTicks
+            return FilterableChat.current().noisegateMessages().asReversed().filter { ChatTabs.shows(it.content()) }.map {
+                val arrived = now - (ticks - it.addedTime()) * MILLIS_PER_TICK
+                ShownMessage(it.content(), MessageInfo.of(it.content()), it.tag(), arrived)
+            }
+        }
+    }
+
+    private const val MILLIS_PER_TICK = 50L
     private const val TEXT_OFFSET = 4
     private const val MIN_OPEN_OPACITY = 0.3
     private const val VISIBLE_MILLIS = 10_000L
     private const val FADE_MILLIS = 1_000.0
 
-    var windows: List<Window> = emptyList()
+    var windows: List<TabWindow> = emptyList()
         private set
+    private var mainWindow: MainWindow? = null
 
-    fun rebuild(tabs: List<ChatTab>, playerName: String) {
-        windows = tabs.mapNotNull { tab -> tab.window?.let { Window(tab, it, playerName) } }
+    fun rebuild(tabs: List<ChatTab>, mainChat: WindowPlacement?, playerName: String) {
+        windows = tabs.filter { it.enabled }.mapNotNull { tab -> tab.window?.let { TabWindow(tab, it, playerName) } }
+        mainWindow = mainChat?.let(::MainWindow)
+    }
+
+    /** Whether the main chat was moved or resized, so this object draws it and Minecraft does not. */
+    @JvmStatic
+    fun replacesMainChat(): Boolean = Noisegate.config.enabled && mainWindow != null
+
+    /** The place Minecraft gives the main chat, computed from the chat settings of the game. */
+    fun defaultMainPlacement(screenWidth: Int, screenHeight: Int): WindowPlacement {
+        val options = Minecraft.getInstance().options
+        val width = (options.chatWidth().get() * 280 + 40).toInt() + TEXT_OFFSET * 2
+        val lines = (options.chatHeightFocused().get() * 160 + 20).toInt() / WindowPlacement.LINE_HEIGHT
+        val height = lines * WindowPlacement.LINE_HEIGHT
+        return WindowPlacement().also { it.place(Area(0, screenHeight - 40 - height, width, height), screenWidth, screenHeight) }
     }
 
     fun claims(info: MessageInfo): Boolean = Noisegate.config.enabled && windows.any { it.claims(info) }
 
-    /** Has to be called when [ChatHistory] has changed. */
-    fun onHistoryChanged() = windows.forEach { it.invalidate() }
+    /** Has to be called when the messages or the selected tab have changed. */
+    @JvmStatic
+    fun onHistoryChanged() = allWindows().forEach { it.invalidate() }
 
-    /** Called by ChatComponentMixin right after the normal chat was drawn. */
+    private fun allWindows(): List<Window> = listOfNotNull(mainWindow) + windows
+
+    /** Called by ChatComponentMixin after or instead of Minecraft's own chat. */
     @JvmStatic
     fun draw(graphics: GuiGraphicsExtractor) {
         if (!Noisegate.config.enabled) return
         val focused = Minecraft.getInstance().gui.screen() is ChatScreen
-        windows.forEach { it.draw(graphics, focused) }
+        allWindows().forEach { it.draw(graphics, focused) }
     }
 
     /** Called by ChatComponentMixin when the game looks for the text under the mouse. */
     @JvmStatic
     fun collectClickable(collector: ActiveTextCollector) {
-        if (Noisegate.config.enabled) windows.forEach { it.collectClickable(collector) }
+        if (Noisegate.config.enabled) allWindows().forEach { it.collectClickable(collector) }
     }
 
     /** Scrolls the window under the mouse. Returns false if there is none. */
@@ -162,6 +204,12 @@ object ChatWindows {
         val window = windows.lastOrNull { it.area().contains(x, y) } ?: return false
         window.scrollBy(amount)
         return true
+    }
+
+    /** Called by ChatComponentMixin when the game scrolls the main chat with the mouse wheel or the keyboard. */
+    @JvmStatic
+    fun scrollMainChat(amount: Int) {
+        mainWindow?.scrollBy(amount)
     }
 
     private fun fading(age: Long): Double = ((VISIBLE_MILLIS - age) / FADE_MILLIS).coerceIn(0.0, 1.0)

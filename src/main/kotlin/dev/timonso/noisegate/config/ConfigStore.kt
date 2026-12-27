@@ -1,6 +1,7 @@
 package dev.timonso.noisegate.config
 
 import com.google.gson.GsonBuilder
+import dev.timonso.noisegate.core.ChatTab
 import dev.timonso.noisegate.core.NoisegateConfig
 import java.nio.file.Files
 import java.nio.file.Path
@@ -38,6 +39,11 @@ class ConfigStore(private val file: Path) {
      */
     private fun requireComplete(config: NoisegateConfig): NoisegateConfig = config.copy(
         rules = config.rules.map { it.copy() }.toMutableList(),
-        tabs = config.tabs.map { it.duplicate() }.toMutableList(),
+        tabs = config.tabs.map { it.duplicate() }.filter { it != OLD_ALL_TAB }.toMutableList(),
     )
+
+    private companion object {
+        /** Was a normal tab at first. Now the main chat always has its own one. */
+        val OLD_ALL_TAB = ChatTab(name = "All")
+    }
 }

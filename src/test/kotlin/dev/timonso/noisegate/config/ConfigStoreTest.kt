@@ -1,5 +1,6 @@
 package dev.timonso.noisegate.config
 
+import dev.timonso.noisegate.core.ChatTab
 import dev.timonso.noisegate.core.FilterRule
 import dev.timonso.noisegate.core.MatchMode
 import dev.timonso.noisegate.core.NoisegateConfig
@@ -37,6 +38,12 @@ class ConfigStoreTest {
         val config = store.load()
         assertEquals(FilterRule(name = "x", pattern = "y"), config.rules.single())
         assertEquals(NoisegateConfig.defaultTabs(), config.tabs)
+    }
+
+    @Test
+    fun oldAllTabIsReplacedByTheMainChat() {
+        file.writeText("""{"tabs": [{"name": "All"}, {"name": "Team", "pattern": "TEAM"}]}""")
+        assertEquals(listOf(ChatTab(name = "Team", pattern = "TEAM")), store.load().tabs)
     }
 
     @Test

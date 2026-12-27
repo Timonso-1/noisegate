@@ -131,20 +131,38 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
             minecraft.gui.setScreen(LayoutScreen(this))
         }
         describe("page.tabs.info", contentWidth - addWidth - arrangeWidth - 10)
-        if (config.tabs.isEmpty()) drawEmpty(Icon.TABS, "tabs.empty")
 
-        forEachVisible(config.tabs) { index, tab, y ->
-            val isWindow = tab.window != null
-            val summary = buildList {
-                add(text(if (isWindow) "tabs.window" else "editor.tab_only").string)
-                add(text("scope.${tab.scope.name.lowercase()}").string)
-                if (tab.onlyHighlighted) add(text("tabs.only_highlighted").string)
-                if (tab.pattern.isNotBlank() && !showsPatterns) add("\"${tab.pattern}\"")
+        // The main chat is always the first row and can neither be hidden nor deleted.
+        forEachVisible(listOf(null) + config.tabs) { row, tab, y ->
+            if (tab == null) {
+                val state = text(if (config.mainChat == null) "main_chat.info" else "main_chat.moved").string
+                drawRow(y, Icon.LOG, Theme.MAIN_CHAT, text("main_chat").string, state, 24)
+                addIconButton(right - 21, y + 6, Icon.MOVE, text("layout.title")) { minecraft.gui.setScreen(LayoutScreen(this)) }
+            } else {
+                buildTabRow(row - 1, tab, y)
             }
-            val icon = if (isWindow) Icon.WINDOW else Icon.TABS
-            drawRow(y, icon, if (isWindow) WINDOW_COLOR else Theme.ACCENT, tab.name, summary.joinToString(" · "), ACTIONS_WIDTH + 4, tab.pattern)
-            addListActions(config.tabs, index, y, right - ACTIONS_WIDTH - 4) { editTab(index) }
         }
+    }
+
+    private fun buildTabRow(index: Int, tab: ChatTab, y: Int) {
+        val isWindow = tab.window != null
+        val summary = buildList {
+            add(text(if (isWindow) "tabs.window" else "editor.tab_only").string)
+            add(text("scope.${tab.scope.name.lowercase()}").string)
+            if (tab.onlyHighlighted) add(text("tabs.only_highlighted").string)
+            if (tab.pattern.isNotBlank() && !showsPatterns) add("\"${tab.pattern}\"")
+        }
+        val spaceForButtons = ACTIONS_WIDTH + ToggleButton.WIDTH + 8
+        val icon = if (isWindow) Icon.WINDOW else Icon.TABS
+        val color = if (tab.enabled) Theme.ACCENT else Theme.TEXT_MUTED
+        drawRow(y, icon, color, tab.name, summary.joinToString(" · "), spaceForButtons, tab.pattern)
+
+        addListActions(config.tabs, index, y, right - spaceForButtons) { editTab(index) }
+        add(
+            ToggleButton(right - ToggleButton.WIDTH - 5, y + 8, Component.literal(tab.name), { tab.enabled }) {
+                change { tab.enabled = !tab.enabled }
+            },
+        )
     }
 
     private fun editTab(index: Int?) {
@@ -289,7 +307,6 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     private companion object {
         const val ROW_HEIGHT = 30
         const val ACTIONS_WIDTH = 68
-        const val WINDOW_COLOR = 0xFF60A5FA.toInt()
         val GITHUB: URI = URI.create("https://github.com/Timonso-1")
         val CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
         val MERGE_WINDOWS = listOf(10, 30, 60, 300)

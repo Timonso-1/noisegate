@@ -40,7 +40,7 @@ object Noisegate {
 
     private fun rebuild() {
         engine = FilterEngine(config.rules, playerName)
-        ChatWindows.rebuild(config.tabs, playerName)
+        ChatWindows.rebuild(config.tabs, config.mainChat, playerName)
         ChatTabs.rebuild(config.tabs, playerName)
     }
 
