@@ -115,7 +115,7 @@ class NoisegateGameTest : FabricClientGameTest {
         context.takeScreenshot(name)
         context.onClient { client ->
             val screen = client.gui.screen()!!
-            val widgets = screen.children().filterIsInstance<AbstractWidget>().filter { it.visible }
+            val widgets = screen.children().filterIsInstance<AbstractWidget>()
             check(widgets.isNotEmpty()) { "$name has no widgets" }
             for ((index, first) in widgets.withIndex()) {
                 val inside = first.x >= 0 && first.y >= 0 &&
