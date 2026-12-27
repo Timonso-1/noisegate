@@ -25,7 +25,7 @@ class RuleEditorScreen(
 
     override fun buildForm() {
         addInput(fieldLeft, nextRow("editor.name"), fieldWidth, text("editor.name"), rule.name) { rule.name = it }
-        addInput(fieldLeft, nextRow("editor.pattern"), fieldWidth, text("editor.pattern"), rule.pattern, text("editor.pattern.hint")) {
+        addInput(fieldLeft, nextRow("editor.pattern"), fieldWidth, text("editor.pattern"), rule.pattern, exampleFor(rule.mode)) {
             rule.pattern = it
             updateResult()
         }
@@ -77,9 +77,10 @@ class RuleEditorScreen(
             resultColor = color
         }
         when {
-            rule.pattern.isBlank() -> show("", Theme.TEXT_MUTED)
-            !canSave() -> show(text("rules.invalid").string, Theme.DANGER)
-            testMessage.isEmpty() -> show("", Theme.TEXT_MUTED)
+            rule.pattern.isNotBlank() && !canSave() -> show(text("rules.invalid").string, Theme.DANGER)
+            // Without anything to test, the line explains the selected way of matching.
+            rule.pattern.isBlank() || testMessage.isEmpty() ->
+                show(text("mode.${rule.mode.name.lowercase()}.info").string, Theme.TEXT_MUTED)
             verdict.hidden -> show(text("editor.result.hidden").string, Theme.ACCENT)
             verdict.edits.isNotEmpty() -> show("→ " + verdict.applyTo(testMessage), Theme.ACCENT)
             else -> show(text("editor.result.unchanged").string, Theme.TEXT_MUTED)

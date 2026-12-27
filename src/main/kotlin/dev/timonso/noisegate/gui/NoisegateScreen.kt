@@ -7,9 +7,11 @@ import dev.timonso.noisegate.core.ChatTab
 import dev.timonso.noisegate.core.FilterRule
 import dev.timonso.noisegate.core.NoisegateConfig
 import dev.timonso.noisegate.core.PatternMatcher
+import net.minecraft.client.gui.screens.ConfirmLinkScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
+import java.net.URI
 import java.time.format.DateTimeFormatter
 
 /** The main screen with the pages for rules, tabs, the log and the options. */
@@ -37,7 +39,10 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
             Page.LOG -> buildLog()
             Page.OPTIONS -> buildOptions()
         }
-        addFooterButton(CommonComponents.GUI_DONE, right - 80, onClick = ::onClose)
+        addFooterButton(Component.literal("GitHub"), left + (contentWidth - FOOTER_BUTTON_WIDTH) / 2) {
+            ConfirmLinkScreen.confirmLinkNow(this, GITHUB, true)
+        }
+        addFooterButton(CommonComponents.GUI_DONE, right - FOOTER_BUTTON_WIDTH, onClick = ::onClose)
     }
 
     private fun buildNavigation() {
@@ -180,7 +185,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     }
 
     private fun addFooterButton(label: Component, x: Int, onClick: () -> Unit) {
-        add(FlatButton(x, bottom - 22, 80, 16, label, onClick = onClick))
+        add(FlatButton(x, bottom - 22, FOOTER_BUTTON_WIDTH, 16, label, onClick = onClick))
     }
 
     private fun onOff(on: Boolean): Component = if (on) CommonComponents.OPTION_ON else CommonComponents.OPTION_OFF
@@ -207,6 +212,8 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     private companion object {
         const val ROW_HEIGHT = 25
         const val ACTIONS_WIDTH = 69
+        const val FOOTER_BUTTON_WIDTH = 80
+        val GITHUB: URI = URI.create("https://github.com/Timonso-1")
         val CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
         val MERGE_WINDOWS = listOf(10, 30, 60, 300)
     }
