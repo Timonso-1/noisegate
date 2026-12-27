@@ -19,7 +19,7 @@ import kotlin.math.roundToInt
 class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.title")) {
 
     /** Something that can be moved. The main chat has no [tab]. */
-    private class Item(val name: String, val placement: WindowPlacement, val tab: ChatTab?)
+    private class Item(val name: String, val color: Int, val placement: WindowPlacement, val tab: ChatTab?)
 
     /** The window that is being changed. [offsetX] and [offsetY] are the distance to the grabbed point. */
     private class Drag(val item: Item, val resizing: Boolean, val offsetX: Double, val offsetY: Double)
@@ -33,9 +33,9 @@ class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.t
     /** The main chat comes first, so the windows are above it and can be grabbed there. */
     private fun collectItems(): List<Item> {
         val mainPlacement = Noisegate.config.mainChat ?: ChatWindows.defaultMainPlacement(width, height)
-        val mainChat = Item(text("main_chat").string, mainPlacement, null)
+        val mainChat = Item(text("main_chat").string, Noisegate.config.mainChatColor, mainPlacement, null)
         return listOf(mainChat) + Noisegate.config.tabs.filter { it.enabled }.mapNotNull { tab ->
-            tab.window?.let { Item(tab.name, it, tab) }
+            tab.window?.let { Item(tab.name, tab.color, it, tab) }
         }
     }
 
@@ -130,7 +130,7 @@ class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.t
     override fun drawBelowWidgets(graphics: GuiGraphicsExtractor) {
         for (item in items) {
             val area = areaOf(item.placement)
-            val color = if (drag?.item === item) Theme.TEXT else if (item.tab == null) Theme.MAIN_CHAT else Theme.ACCENT
+            val color = if (drag?.item === item) Theme.TEXT else Theme.opaque(item.color)
             graphics.fill(area.x, area.y, area.right, area.bottom, BOX)
             graphics.fill(area.x, area.y, area.right, area.y + 1, color)
             graphics.fill(area.x, area.bottom - 1, area.right, area.bottom, color)

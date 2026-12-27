@@ -28,6 +28,7 @@ open class FlatButton(
     private val isOn: () -> Boolean = { false },
     private val color: Int = Theme.TEXT,
     private val showLabel: Boolean = true,
+    private val onColor: Int = Theme.ACCENT,
     onClick: () -> Unit,
 ) : VersionedButton(x, y, width, height, label, onClick) {
 
@@ -42,7 +43,7 @@ open class FlatButton(
         val on = isOn()
         val pointed = active && isPointedAt
         val background = when {
-            on -> Theme.ACCENT_DARK
+            on -> Theme.dark(onColor)
             style == ButtonStyle.PRIMARY && active -> if (pointed) Theme.ACCENT_HOVER else Theme.ACCENT
             pointed -> Theme.BUTTON_HOVER
             style == ButtonStyle.QUIET -> null
@@ -53,7 +54,7 @@ open class FlatButton(
             graphics,
             when {
                 !active -> Theme.TEXT_DISABLED
-                on -> Theme.ACCENT
+                on -> onColor
                 style == ButtonStyle.PRIMARY -> Theme.ON_ACCENT
                 else -> color
             },

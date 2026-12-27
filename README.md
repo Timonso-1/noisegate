@@ -19,7 +19,7 @@
 - **Matching** by text, whole word, start, exact line or regex, for player chat, system messages or both
 - **Evasion check** that also finds spellings such as `b4d`, `b.a.d` or `bäd`
 - **Live preview** in the rule editor: type a message and see what the rule does to it
-- **Chat tabs** with their own filters and a counter for unread messages
+- **Chat tabs** with their own filters, colours and a counter for unread messages
 - **Chat windows** that can be placed anywhere, for example for team chat, joins or deaths
 - **Repeats** are merged into one line with a counter
 - **Log** of everything that was hidden or changed, so nothing gets lost

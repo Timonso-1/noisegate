@@ -20,7 +20,7 @@ object ChatWindows {
     private class Line(val message: ShownMessage, val text: FormattedCharSequence)
 
     abstract class Window(
-        private val title: Component, val placement: WindowPlacement, private val mayHang: Boolean = true,
+        private val title: Component, val placement: WindowPlacement, private val color: Int, private val mayHang: Boolean = true,
     ) {
         private var lines = emptyList<Line>()
         private var wrappedWidth = 0
@@ -84,9 +84,9 @@ object ChatWindows {
             val font = Minecraft.getInstance().font
             val name = font.plainSubstrByWidth(this.title.string, title.width - 8)
             val right = title.x + font.width(name) + 8
-            graphics.fill(title.x, title.y, right, title.bottom, Theme.ACCENT_DARK)
-            graphics.fill(title.x, title.bottom - 1, title.right, title.bottom, Theme.ACCENT)
-            graphics.text(font, name, title.x + 4, title.y + 2, Theme.ACCENT, false)
+            graphics.fill(title.x, title.y, right, title.bottom, Theme.dark(color))
+            graphics.fill(title.x, title.bottom - 1, title.right, title.bottom, Theme.opaque(color))
+            graphics.text(font, name, title.x + 4, title.y + 2, Theme.opaque(color), false)
         }
 
         fun collectClickable(collector: ActiveTextCollector) {
@@ -125,7 +125,8 @@ object ChatWindows {
     }
 
     /** A window with the messages of one tab. */
-    class TabWindow(tab: ChatTab, placement: WindowPlacement, playerName: String) : Window(Component.literal(tab.name), placement) {
+    class TabWindow(tab: ChatTab, placement: WindowPlacement, playerName: String) :
+        Window(Component.literal(tab.name), placement, tab.color) {
         private val filter = TabFilter(tab, playerName)
         private val exclusive = !tab.alsoInMainChat
 
@@ -139,7 +140,7 @@ object ChatWindows {
 
     /** Takes the place of Minecraft's own chat once it was moved or resized. New messages are always at the bottom edge. */
     class MainWindow(placement: WindowPlacement) :
-        Window(Noisegate.text("main_chat.tab"), placement, mayHang = false) {
+        Window(Noisegate.text("main_chat.tab"), placement, Noisegate.config.mainChatColor, mayHang = false) {
 
         /** Reads Minecraft's list, so messages that a moderator deletes disappear here as well. */
         override fun messages(): List<ShownMessage> {

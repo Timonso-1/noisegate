@@ -26,6 +26,8 @@ class TabEditorScreen(
     private var result = ""
     private var example = ""
 
+    override val iconColor: Int get() = Theme.opaque(tab.color)
+
     override fun buildForm() {
         addInput(fieldLeft, nextRow("editor.name"), fieldWidth, fieldHeight, text("editor.name"), tab.name) {
             tab.name = it
@@ -37,6 +39,8 @@ class TabEditorScreen(
             updateResult()
         }
         addChoices(nextRow("editor.match"), "mode", MatchMode.entries, tab.mode, ".short") { tab.mode = it }
+
+        addColorRow({ tab.color }) { tab.color = it }
 
         val switches = nextRow("editor.options")
         addSwitch(switches, 0, 3, "tabs.window", Icon.WINDOW, tab.window != null) { tab.window = if (it) placement else null }

@@ -3,11 +3,15 @@ package dev.timonso.noisegate.chat
 import dev.timonso.noisegate.compat.Versioned
 import dev.timonso.noisegate.core.TextEdit
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.FontDescription
 import net.minecraft.network.chat.Style
 
 /** Applies text edits to a chat message and keeps its colours, hover texts and links. */
 object ComponentEditor {
-    private class Segment(val text: String, val style: Style)
+    private class Segment(val text: String, val style: Style) {
+        /** Player heads are part of the message as well, but nobody expects them in the text. */
+        val isPlayerHead: Boolean get() = style.font is FontDescription.PlayerSprite
+    }
 
     fun apply(content: Component, edits: List<TextEdit>): Component {
         if (edits.isEmpty()) return content
@@ -19,6 +23,10 @@ object ComponentEditor {
 
         var segmentStart = 0
         for (segment in split(content)) {
+            if (segment.isPlayerHead) {
+                append(segment.text, segment.style)
+                continue
+            }
             val segmentEnd = segmentStart + segment.text.length
             var position = segmentStart
             while (position < segmentEnd) {
@@ -46,8 +54,8 @@ object ComponentEditor {
     private fun highlight(style: Style, color: Int?): Style =
         if (color == null) style else style.withColor(color).withBold(true)
 
-    /** The text of a message without styles. The positions in [TextEdit] refer to it. */
-    fun textOf(content: Component): String = split(content).joinToString("") { it.text }
+    /** The text of a message without styles and player heads. The positions in [TextEdit] refer to it. */
+    fun textOf(content: Component): String = split(content).filterNot { it.isPlayerHead }.joinToString("") { it.text }
 
     private fun split(content: Component): List<Segment> = buildList {
         Versioned.forEachPart(content) { style, text -> add(Segment(text, style)) }

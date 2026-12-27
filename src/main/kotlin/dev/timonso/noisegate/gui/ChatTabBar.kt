@@ -4,6 +4,7 @@ import dev.timonso.noisegate.Noisegate
 import dev.timonso.noisegate.chat.ChatTabs
 import net.fabricmc.fabric.api.client.screen.v1.Screens
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
@@ -38,14 +39,20 @@ object ChatTabBar {
     /** Never takes the focus, otherwise typing would stop working after a click. */
     private open class ChatButton(
         x: Int, y: Int, width: Int, height: Int, label: Component, isOn: () -> Boolean, icon: Icon? = null,
-        onClick: () -> Unit,
-    ) : FlatButton(x, y, width, height, label, icon, isOn = isOn, showLabel = icon == null, onClick = onClick) {
+        onColor: Int = Theme.ACCENT, onClick: () -> Unit,
+    ) : FlatButton(x, y, width, height, label, icon, isOn = isOn, showLabel = icon == null, onColor = onColor, onClick = onClick) {
         override fun shouldTakeFocusAfterInteraction(): Boolean = false
     }
 
     private class TabButton(
         x: Int, y: Int, height: Int, private val view: ChatTabs.View, isOn: () -> Boolean, onClick: () -> Unit,
-    ) : ChatButton(x, y, widthOf(view), height, Component.literal(view.name), isOn, onClick = onClick) {
+    ) : ChatButton(x, y, widthOf(view), height, Component.literal(view.name), isOn, onColor = Theme.opaque(view.color), onClick = onClick) {
+
+        /** The line in the colour of the tab is there even if the tab is not selected. */
+        override fun draw(graphics: GuiGraphicsExtractor) {
+            super.draw(graphics)
+            graphics.fill(x + 1, y + height - 1, x + width - 1, y + height, Theme.opaque(view.color))
+        }
 
         override fun getMessage(): Component =
             Component.literal(if (view.unread > 0) "${view.name} ${unreadText(view)}" else view.name)
