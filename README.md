@@ -67,6 +67,7 @@ A window is a tab with its own place on the screen. Open "Arrange" with the butt
 Windows snap to the edges of the screen and to each other. The editor shows how many of the latest messages match.
 
 Messages in a window disappear from the normal chat unless "Main chat too" is switched on.
+While the chat is open, every window shows its frame and name, even if it is empty.
 Links, commands and hover texts work in windows as well, and the mouse wheel scrolls them.
 
 | Command | Effect |

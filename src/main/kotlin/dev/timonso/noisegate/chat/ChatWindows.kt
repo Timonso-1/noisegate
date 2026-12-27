@@ -4,7 +4,9 @@ import dev.timonso.noisegate.Noisegate
 import dev.timonso.noisegate.core.Area
 import dev.timonso.noisegate.core.ChatTab
 import dev.timonso.noisegate.core.TabFilter
+import dev.timonso.noisegate.core.WindowLayout
 import dev.timonso.noisegate.core.WindowPlacement
+import dev.timonso.noisegate.gui.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.ActiveTextCollector
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -16,7 +18,7 @@ import net.minecraft.util.FormattedCharSequence
 object ChatWindows {
     private class Line(val message: ShownMessage, val text: FormattedCharSequence)
 
-    class Window(tab: ChatTab, val placement: WindowPlacement, playerName: String) {
+    class Window(private val tab: ChatTab, val placement: WindowPlacement, playerName: String) {
         private val filter = TabFilter(tab, playerName)
         private val exclusive = !tab.alsoInMainChat
         private var lines = emptyList<Line>()
@@ -38,19 +40,34 @@ object ChatWindows {
             return placement.areaOn(screen.guiScaledWidth, screen.guiScaledHeight)
         }
 
+        private fun layout(focused: Boolean): WindowLayout =
+            WindowLayout(area(), Minecraft.getInstance().window.guiScaledHeight, showsTitle = focused)
+
         fun scrollBy(amount: Int) {
-            scroll = (scroll + amount).coerceIn(0, (lines.size - placement.lines).coerceAtLeast(0))
+            // Scrolling is only possible while the chat is open.
+            scroll = (scroll + amount).coerceIn(0, (lines.size - layout(focused = true).lines).coerceAtLeast(0))
         }
 
         fun draw(graphics: GuiGraphicsExtractor, focused: Boolean) {
             if (!focused) scroll = 0
             val client = Minecraft.getInstance()
             val backgroundOpacity = client.options.textBackgroundOpacity().get()
-            val area = area()
+            val layout = layout(focused)
+            val area = layout.text
+
+            // With the chat open the whole window is visible, even if it is empty.
+            layout.title?.let { title ->
+                val top = minOf(title.y, area.y)
+                val bottom = maxOf(title.bottom, area.bottom)
+                graphics.fill(area.x, top, area.right, bottom, alpha(backgroundOpacity.coerceAtLeast(MIN_OPEN_OPACITY)))
+                drawTitle(graphics, title)
+            }
 
             val hoverable = graphics.textRenderer(GuiGraphicsExtractor.HoveredTextEffects.TOOLTIP_AND_CURSOR)
-            forEachVisibleLine(area, focused) { line, y, opacity ->
-                graphics.fill(area.x, y, area.right, y + WindowPlacement.LINE_HEIGHT, alpha(opacity * backgroundOpacity))
+            forEachVisibleLine(layout, focused) { line, y, opacity ->
+                if (!focused) {
+                    graphics.fill(area.x, y, area.right, y + WindowPlacement.LINE_HEIGHT, alpha(opacity * backgroundOpacity))
+                }
                 line.message.tag?.let { tag ->
                     val color = alpha(opacity) or (tag.indicatorColor() and 0xFFFFFF)
                     graphics.fill(area.x, y, area.x + 2, y + WindowPlacement.LINE_HEIGHT, color)
@@ -63,24 +80,34 @@ object ChatWindows {
             }
         }
 
+        /** Looks like a selected tab of the tab bar. */
+        private fun drawTitle(graphics: GuiGraphicsExtractor, title: Area) {
+            val font = Minecraft.getInstance().font
+            val name = font.plainSubstrByWidth(tab.name, title.width - 8)
+            val right = title.x + font.width(name) + 8
+            graphics.fill(title.x, title.y, right, title.bottom, Theme.ACCENT_DARK)
+            graphics.fill(title.x, title.bottom - 1, title.right, title.bottom, Theme.ACCENT)
+            graphics.text(font, name, title.x + 4, title.y + 2, Theme.ACCENT, false)
+        }
+
         fun collectClickable(collector: ActiveTextCollector) {
-            val area = area()
-            forEachVisibleLine(area, focused = true) { line, y, _ ->
-                collector.accept(TextAlignment.LEFT, area.x + TEXT_OFFSET, y + 1, line.text)
+            val layout = layout(focused = true)
+            forEachVisibleLine(layout, focused = true) { line, y, _ ->
+                collector.accept(TextAlignment.LEFT, layout.text.x + TEXT_OFFSET, y + 1, line.text)
             }
         }
 
-        private fun forEachVisibleLine(area: Area, focused: Boolean, action: (Line, y: Int, opacity: Double) -> Unit) {
+        private fun forEachVisibleLine(
+            layout: WindowLayout, focused: Boolean, action: (Line, y: Int, opacity: Double) -> Unit,
+        ) {
+            val area = layout.text
             wrap(area.width)
-            val maxLines = area.height / WindowPlacement.LINE_HEIGHT
             val end = lines.size - scroll
-            val visible = lines.subList((end - maxLines).coerceAtLeast(0), end)
+            val visible = lines.subList((end - layout.lines).coerceAtLeast(0), end)
                 .map { it to if (focused) 1.0 else fading(it.message.age) }
                 .filter { (_, opacity) -> opacity > 0.02 }
 
-            // Windows in the upper half hang from their top edge, the others stand on their bottom edge.
-            val hangs = area.y + area.height / 2 < Minecraft.getInstance().window.guiScaledHeight / 2
-            var y = if (hangs) area.y else area.bottom - visible.size * WindowPlacement.LINE_HEIGHT
+            var y = if (layout.hangs) area.y else area.bottom - visible.size * WindowPlacement.LINE_HEIGHT
             for ((line, opacity) in visible) {
                 action(line, y, opacity)
                 y += WindowPlacement.LINE_HEIGHT
@@ -99,6 +126,7 @@ object ChatWindows {
     }
 
     private const val TEXT_OFFSET = 4
+    private const val MIN_OPEN_OPACITY = 0.3
     private const val VISIBLE_MILLIS = 10_000L
     private const val FADE_MILLIS = 1_000.0
 

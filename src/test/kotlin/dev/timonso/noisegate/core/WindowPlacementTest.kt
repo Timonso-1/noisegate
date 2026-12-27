@@ -37,6 +37,38 @@ class WindowPlacementTest {
     }
 }
 
+class WindowLayoutTest {
+
+    private val top = Area(0, 20, 200, 90)
+    private val bottom = Area(0, 250, 200, 90)
+
+    @Test
+    fun withoutTitleTheTextGetsEverything() {
+        val layout = WindowLayout(top, 360, showsTitle = false)
+        assertEquals(null, layout.title)
+        assertEquals(top, layout.text)
+        assertEquals(10, layout.lines)
+    }
+
+    @Test
+    fun titleKeepsTheTextInPlace() {
+        val hanging = WindowLayout(top, 360, showsTitle = true)
+        assertEquals(top.y, hanging.text.y)
+        assertEquals(top.bottom, hanging.title!!.bottom)
+
+        val standing = WindowLayout(bottom, 360, showsTitle = true)
+        assertEquals(bottom.bottom, standing.text.bottom)
+        assertEquals(bottom.y, standing.title!!.y)
+        assertEquals(8, standing.lines)
+    }
+
+    @Test
+    fun smallWindowsHaveTheirTitleOutside() {
+        assertEquals(Area(0, 38, 200, 12), WindowLayout(Area(0, 20, 200, 18), 360, showsTitle = true).title)
+        assertEquals(Area(0, 330, 200, 12), WindowLayout(Area(0, 342, 200, 18), 360, showsTitle = true).title)
+    }
+}
+
 class TabFilterTest {
 
     @Test
