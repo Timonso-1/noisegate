@@ -112,5 +112,10 @@
   "noisegate.main_chat": "Main chat",
   "noisegate.main_chat.tab": "Chat",
   "noisegate.main_chat.info": "Always there · original place",
-  "noisegate.main_chat.moved": "Always there · moved by you"
+  "noisegate.main_chat.moved": "Always there · moved by you",
+  "noisegate.options.twelve_hours": "12-hour clock",
+  "noisegate.options.twelve_hours.info": "9:04 PM instead of 21:04",
+  "noisegate.options.timestamp_seconds": "Seconds",
+  "noisegate.options.timestamp_seconds.info": "Shows the seconds as well",
+  "noisegate.options.timestamp_color": "Colour"
 }

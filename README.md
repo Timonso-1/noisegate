@@ -23,7 +23,7 @@
 - **Chat windows** that can be placed anywhere, for example for team chat, joins or deaths
 - **Repeats** are merged into one line with a counter
 - **Log** of everything that was hidden or changed, so nothing gets lost
-- **Timestamps**, optional
+- **Timestamps**, optional, with 12 or 24 hours, seconds and any colour
 
 Hover texts, links and colours of a message stay intact when a part of it is changed.
 

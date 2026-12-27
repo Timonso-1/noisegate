@@ -12,6 +12,7 @@ import net.minecraft.client.gui.ActiveTextCollector
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.TextAlignment
 import net.minecraft.client.gui.screens.ChatScreen
+import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
 
 /** The chat windows that can be placed anywhere on the screen. */
@@ -19,7 +20,7 @@ object ChatWindows {
     private class Line(val message: ShownMessage, val text: FormattedCharSequence)
 
     abstract class Window(
-        private val title: String, val placement: WindowPlacement, private val mayHang: Boolean = true,
+        private val title: Component, val placement: WindowPlacement, private val mayHang: Boolean = true,
     ) {
         private var lines = emptyList<Line>()
         private var wrappedWidth = 0
@@ -81,7 +82,7 @@ object ChatWindows {
         /** Looks like a selected tab of the tab bar. */
         private fun drawTitle(graphics: GuiGraphicsExtractor, title: Area) {
             val font = Minecraft.getInstance().font
-            val name = font.plainSubstrByWidth(this.title, title.width - 8)
+            val name = font.plainSubstrByWidth(this.title.string, title.width - 8)
             val right = title.x + font.width(name) + 8
             graphics.fill(title.x, title.y, right, title.bottom, Theme.ACCENT_DARK)
             graphics.fill(title.x, title.bottom - 1, title.right, title.bottom, Theme.ACCENT)
@@ -124,7 +125,7 @@ object ChatWindows {
     }
 
     /** A window with the messages of one tab. */
-    class TabWindow(tab: ChatTab, placement: WindowPlacement, playerName: String) : Window(tab.name, placement) {
+    class TabWindow(tab: ChatTab, placement: WindowPlacement, playerName: String) : Window(Component.literal(tab.name), placement) {
         private val filter = TabFilter(tab, playerName)
         private val exclusive = !tab.alsoInMainChat
 
@@ -138,7 +139,7 @@ object ChatWindows {
 
     /** Takes the place of Minecraft's own chat once it was moved or resized. New messages are always at the bottom edge. */
     class MainWindow(placement: WindowPlacement) :
-        Window(Noisegate.text("main_chat.tab").string, placement, mayHang = false) {
+        Window(Noisegate.text("main_chat.tab"), placement, mayHang = false) {
 
         /** Reads Minecraft's list, so messages that a moderator deletes disappear here as well. */
         override fun messages(): List<ShownMessage> {

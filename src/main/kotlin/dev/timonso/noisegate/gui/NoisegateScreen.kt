@@ -5,14 +5,17 @@ import dev.timonso.noisegate.Noisegate.text
 import dev.timonso.noisegate.chat.FilterLog
 import dev.timonso.noisegate.core.ChatTab
 import dev.timonso.noisegate.core.FilterRule
+import dev.timonso.noisegate.core.HexColor
 import dev.timonso.noisegate.core.NoisegateConfig
 import dev.timonso.noisegate.core.PatternMatcher
 import dev.timonso.noisegate.core.RuleAction
+import dev.timonso.noisegate.core.Timestamp
 import net.minecraft.client.gui.screens.ConfirmLinkScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 import java.net.URI
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 /** The main screen with the pages for rules, tabs, the log and the options. */
@@ -197,29 +200,59 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
 
     // Options
 
-    private class Option(val key: String, val icon: Icon, val isOn: (() -> Boolean)?, val onClick: () -> Unit)
+    /** A row of the page. [addControl] gets the y position of the row and adds a switch or something similar. */
+    private class Option(val key: String, val icon: Icon, val isOn: Boolean = true, val addControl: (y: Int) -> Unit)
+
+    private fun switchOption(key: String, icon: Icon, isOn: Boolean, toggle: NoisegateConfig.() -> Unit) = Option(key, icon, isOn) { y ->
+        add(ToggleButton(right - ToggleButton.WIDTH - 5, y + 8, text("options.$key"), { isOn }) { change(toggle) })
+    }
 
     private fun buildOptions() {
         describe("page.options.info", contentWidth)
-        val options = listOf(
-            Option("tabs", Icon.TABS, { config.showTabs }) { config.showTabs = !config.showTabs },
-            Option("timestamps", Icon.CLOCK, { config.timestamps }) { config.timestamps = !config.timestamps },
-            Option("merge", Icon.MERGE, { config.mergeRepeats }) { config.mergeRepeats = !config.mergeRepeats },
-            Option("merge_window", Icon.TIMER, null) {
-                val next = MERGE_WINDOWS.firstOrNull { it > config.mergeWindowSeconds }
-                config.mergeWindowSeconds = next ?: MERGE_WINDOWS.first()
-            },
-        )
-        forEachVisible(options) { _, option, y ->
-            val color = if (option.isOn?.invoke() == false) Theme.TEXT_MUTED else Theme.ACCENT
-            val label = text("options.${option.key}")
-            drawRow(y, option.icon, color, label.string, text("options.${option.key}.info").string, 50)
-            if (option.isOn != null) {
-                add(ToggleButton(right - ToggleButton.WIDTH - 5, y + 8, label, option.isOn) { change { option.onClick() } })
-            } else {
-                val value = text("options.seconds", config.mergeWindowSeconds)
-                add(FlatButton(right - 45, y + 6, 40, 16, value) { change { option.onClick() } })
+        val options = buildList<Option> {
+            add(switchOption("tabs", Icon.TABS, config.showTabs) { showTabs = !showTabs })
+            add(switchOption("merge", Icon.MERGE, config.mergeRepeats) { mergeRepeats = !mergeRepeats })
+            add(Option("merge_window", Icon.TIMER, addControl = ::addMergeWindow))
+            add(switchOption("timestamps", Icon.CLOCK, config.timestamps) { timestamps = !timestamps })
+            if (config.timestamps) {
+                add(switchOption("twelve_hours", Icon.CLOCK, config.timestampTwelveHours) { timestampTwelveHours = !timestampTwelveHours })
+                add(switchOption("timestamp_seconds", Icon.TIMER, config.timestampSeconds) { timestampSeconds = !timestampSeconds })
+                add(Option("timestamp_color", Icon.COLOR, addControl = ::addTimestampColor))
             }
+        }
+        forEachVisible(options) { _, option, y ->
+            val info = if (option.key == "timestamp_color") "" else text("options.${option.key}.info").string
+            drawRow(y, option.icon, if (option.isOn) Theme.ACCENT else Theme.TEXT_MUTED, text("options.${option.key}").string, info, 50)
+            option.addControl(y)
+        }
+    }
+
+    private fun addMergeWindow(y: Int) {
+        val next = MERGE_WINDOWS.firstOrNull { it > config.mergeWindowSeconds } ?: MERGE_WINDOWS.first()
+        val value = text("options.seconds", config.mergeWindowSeconds)
+        add(FlatButton(right - 45, y + 6, 40, 16, value) { change { mergeWindowSeconds = next } })
+    }
+
+    /** A sample of the time, some colours to choose from and a field for any other colour. */
+    private fun addTimestampColor(y: Int) {
+        draw {
+            val sample = Timestamp.format(LocalTime.now(), config.timestampTwelveHours, config.timestampSeconds)
+            it.text(font, "[$sample]", left + 30, y + 16, Theme.opaque(config.timestampColor), false)
+        }
+        val fieldWidth = 58
+        addInput(right - fieldWidth - 5, y + 6, fieldWidth, 16, text("options.timestamp_color"), HexColor.format(config.timestampColor)) {
+            val color = HexColor.parse(it)
+            if (color != null && color != config.timestampColor) {
+                // Without rebuilding the widgets, otherwise the field would lose the focus while typing.
+                config.timestampColor = color
+                Noisegate.saveAndApply()
+            }
+        }
+        val space = contentWidth - 30 - SAMPLE_WIDTH - fieldWidth - 10
+        val colors = Theme.TIMESTAMP_COLORS.take(space / 17)
+        val start = right - fieldWidth - 10 - colors.size * 17
+        colors.forEachIndexed { index, color ->
+            add(ColorButton(start + index * 17, y + 6, 16, color, { config.timestampColor == color }) { change { timestampColor = color } })
         }
     }
 
@@ -307,6 +340,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     private companion object {
         const val ROW_HEIGHT = 30
         const val ACTIONS_WIDTH = 68
+        const val SAMPLE_WIDTH = 80
         val GITHUB: URI = URI.create("https://github.com/Timonso-1")
         val CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
         val MERGE_WINDOWS = listOf(10, 30, 60, 300)
