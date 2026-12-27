@@ -1,9 +1,9 @@
 package dev.timonso.noisegate.chat
 
+import dev.timonso.noisegate.compat.Versioned
 import dev.timonso.noisegate.core.TextEdit
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
-import java.util.Optional
 
 /** Applies text edits to a chat message and keeps its colours, hover texts and links. */
 object ComponentEditor {
@@ -46,12 +46,10 @@ object ComponentEditor {
     private fun highlight(style: Style, color: Int?): Style =
         if (color == null) style else style.withColor(color).withBold(true)
 
-    private fun split(content: Component): List<Segment> {
-        val segments = mutableListOf<Segment>()
-        content.visit({ style, text ->
-            segments.add(Segment(text, style))
-            Optional.empty<Unit>()
-        }, Style.EMPTY)
-        return segments
+    /** The text of a message without styles. The positions in [TextEdit] refer to it. */
+    fun textOf(content: Component): String = split(content).joinToString("") { it.text }
+
+    private fun split(content: Component): List<Segment> = buildList {
+        Versioned.forEachPart(content) { style, text -> add(Segment(text, style)) }
     }
 }

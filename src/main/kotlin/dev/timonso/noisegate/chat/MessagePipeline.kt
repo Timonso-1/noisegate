@@ -1,14 +1,13 @@
 package dev.timonso.noisegate.chat
 
 import dev.timonso.noisegate.Noisegate
+import dev.timonso.noisegate.compat.Versioned
 import dev.timonso.noisegate.core.RepeatDetector
 import dev.timonso.noisegate.core.Verdict
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.chat.GuiMessageTag
-import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.network.chat.Component
-import net.minecraft.sounds.SoundEvents
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -35,7 +34,7 @@ object MessagePipeline {
     fun reset() = repeats.clear()
 
     private fun filter(chat: FilterableChat, content: Component, fromPlayer: Boolean, tag: GuiMessageTag?): Output? {
-        val text = content.string
+        val text = ComponentEditor.textOf(content)
         val verdict = Noisegate.engine.evaluate(text, fromPlayer)
 
         if (verdict.sound) playSound()
@@ -84,7 +83,6 @@ object MessagePipeline {
     }
 
     private fun playSound() {
-        Minecraft.getInstance().soundManager
-            .play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0f, 0.5f))
+        Minecraft.getInstance().soundManager.play(Versioned.notificationSound())
     }
 }

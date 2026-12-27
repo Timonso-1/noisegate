@@ -16,6 +16,6 @@ data class MessageInfo(val text: String, val fromPlayer: Boolean, val highlighte
 
         /** Messages that were added before the mod saw them count as system messages. */
         fun of(content: Component): MessageInfo =
-            known[content] ?: MessageInfo(content.string, fromPlayer = false, highlighted = false)
+            known[content] ?: MessageInfo(ComponentEditor.textOf(content), fromPlayer = false, highlighted = false)
     }
 }
