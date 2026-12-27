@@ -1,6 +1,7 @@
 package dev.timonso.noisegate.gui
 
 import dev.timonso.noisegate.Noisegate.text
+import dev.timonso.noisegate.core.MatchMode
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
@@ -41,6 +42,9 @@ abstract class EditorScreen(title: Component, parent: Screen) : PanelScreen(titl
         drawText(text(labelKey).string, left, y + 4, Theme.TEXT_MUTED, LABEL_WIDTH - 4)
         return y
     }
+
+    /** A sample pattern, shown in the empty input field. */
+    protected fun exampleFor(mode: MatchMode): Component = text("mode.${mode.name.lowercase()}.example")
 
     /** A button that steps through all [values]. [column] is its place among [columns] in the line. */
     protected fun <E : Enum<E>> addChoice(

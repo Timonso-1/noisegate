@@ -18,6 +18,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.ChatScreen
+import net.minecraft.client.gui.screens.ConfirmLinkScreen
 import net.minecraft.network.chat.Component
 
 /** Runs the mod in the real game and takes screenshots of the chat and all screens. */
@@ -98,6 +99,13 @@ class NoisegateGameTest : FabricClientGameTest {
             clickButton(context, page)
             capture(context, page.lowercase())
         }
+
+        clickButton(context, "GitHub")
+        context.waitForScreen(ConfirmLinkScreen::class.java)
+
+        context.setScreen { RuleEditorScreen(NoisegateScreen(null), FilterRule()) {} }
+        context.waitTicks(2)
+        capture(context, "editor-new")
 
         context.setScreen {
             RuleEditorScreen(NoisegateScreen(null), Noisegate.config.rules[3].copy(action = RuleAction.HIGHLIGHT)) {}

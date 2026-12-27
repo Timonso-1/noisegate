@@ -47,6 +47,16 @@ Rules run from top to bottom:
 | Highlight | The match is coloured and the line gets a marker |
 | Always show | Later rules are skipped |
 
+| Match | Pattern | Finds | Does not find |
+|---|---|---|---|
+| Contains | `gold` | `Goldbarren` | `silver` |
+| Whole word | `gold` | `my Gold!` | `Goldbarren` |
+| Starts with | `[Shop]` | `[Shop] Sale` | `The [Shop]` |
+| Exact | `gg` | `GG` | `gg wp` |
+| Regex | `buy\|sell` | `I sell iron` | `trade` |
+
+"Starts with" and "Exact" look at the whole line, including a name such as `<Steve>`.
+
 `{player}` in a pattern stands for your own name.
 
 | Command | Effect |

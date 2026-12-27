@@ -6,6 +6,7 @@
   "description": "Keeps the noise out of your chat: filter rules, tabs, highlights and spam control.",
   "authors": ["Timonso"],
   "contact": {
+    "homepage": "https://github.com/Timonso-1",
     "sources": "https://github.com/Timonso-1/noisegate",
     "issues": "https://github.com/Timonso-1/noisegate/issues"
   },
