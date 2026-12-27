@@ -14,7 +14,7 @@
   "noisegate.rules.add": "Neue Regel",
   "noisegate.rules.invalid": "Muster ist leer oder ungültig",
   "noisegate.tabs.add": "Neu",
-  "noisegate.tabs.only_highlighted": "Markierte",
+  "noisegate.tabs.only_highlighted": "Nur markierte",
   "noisegate.tabs.only_highlighted.info": "Zeigt nur Nachrichten, die eine Hervorheben-Regel markiert hat.",
   "noisegate.log.empty": "Noch nichts gefiltert",
   "noisegate.log.copy": "Kopieren",
@@ -108,5 +108,7 @@
   "noisegate.mode.regex.short": "Regex",
   "noisegate.scope.all.short": "Alle",
   "noisegate.scope.players.short": "Spieler",
-  "noisegate.scope.system.short": "System"
+  "noisegate.scope.system.short": "System",
+  "noisegate.tabs.preview.wrong_scope": "%s passen zum Muster, aber „Nachrichten“ schließt sie aus",
+  "noisegate.tabs.preview.not_highlighted": "%s passen zum Muster, sind aber von keiner Regel markiert"
 }

@@ -14,7 +14,7 @@
   "noisegate.rules.add": "New rule",
   "noisegate.rules.invalid": "Pattern is empty or invalid",
   "noisegate.tabs.add": "New",
-  "noisegate.tabs.only_highlighted": "Highlights",
+  "noisegate.tabs.only_highlighted": "Only highlighted",
   "noisegate.tabs.only_highlighted.info": "Only shows messages that a highlight rule has marked.",
   "noisegate.log.empty": "Nothing filtered yet",
   "noisegate.log.copy": "Copy",
@@ -108,5 +108,7 @@
   "noisegate.mode.regex.short": "Regex",
   "noisegate.scope.all.short": "All",
   "noisegate.scope.players.short": "Players",
-  "noisegate.scope.system.short": "System"
+  "noisegate.scope.system.short": "System",
+  "noisegate.tabs.preview.wrong_scope": "%s match the pattern, but \"Messages\" excludes them",
+  "noisegate.tabs.preview.not_highlighted": "%s match the pattern, but no rule highlights them"
 }

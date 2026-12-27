@@ -86,6 +86,15 @@ class TabFilterTest {
     }
 
     @Test
+    fun highlightedOnlyKeepsOutMatchingMessages() {
+        val filter = TabFilter(ChatTab(pattern = "\\b(ggs?|gz|hh)\\b", mode = MatchMode.REGEX, onlyHighlighted = true))
+        assertEquals(false, filter.shows("<Steve> GG", fromPlayer = true, highlighted = false))
+        assertEquals(true, filter.shows("<Steve> GG", fromPlayer = true, highlighted = true))
+        assertEquals(true, filter.matchesPattern("<Steve> GG"))
+        assertEquals(false, filter.matchesPattern("<Steve> egg"))
+    }
+
+    @Test
     fun invalidPatternMatchesNothing() {
         assertEquals(false, TabFilter(ChatTab(pattern = "(", mode = MatchMode.REGEX)).shows("(", fromPlayer = true, highlighted = false))
     }
