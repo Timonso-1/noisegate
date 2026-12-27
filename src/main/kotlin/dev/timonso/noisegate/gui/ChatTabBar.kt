@@ -45,17 +45,17 @@ object ChatTabBar {
 
     private class TabButton(
         x: Int, y: Int, height: Int, private val view: ChatTabs.View, isOn: () -> Boolean, onClick: () -> Unit,
-    ) : ChatButton(x, y, widthOf(view), height, Component.literal(view.tab.name), isOn, onClick = onClick) {
+    ) : ChatButton(x, y, widthOf(view), height, Component.literal(view.name), isOn, onClick = onClick) {
 
         override fun getMessage(): Component =
-            Component.literal(if (view.unread > 0) "${view.tab.name} ${unreadText(view)}" else view.tab.name)
+            Component.literal(if (view.unread > 0) "${view.name} ${unreadText(view)}" else view.name)
 
         private companion object {
             fun unreadText(view: ChatTabs.View): String = if (view.unread > 99) "99+" else view.unread.toString()
 
             /** Leaves room for the unread number, so the tabs do not move. */
             fun widthOf(view: ChatTabs.View): Int =
-                (Minecraft.getInstance().font.width("${view.tab.name} 99+") + 14).coerceIn(56, 130)
+                (Minecraft.getInstance().font.width("${view.name} 99+") + 14).coerceIn(56, 130)
         }
     }
 }

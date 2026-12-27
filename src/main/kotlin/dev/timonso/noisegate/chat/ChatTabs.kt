@@ -11,9 +11,11 @@ import net.minecraft.network.chat.Component
  * The first tab always exists and shows everything that is not in a window.
  */
 object ChatTabs {
-    class View(val tab: ChatTab, playerName: String) {
+    /** [label] stays a component, because the tabs are created before the game has loaded its translations. */
+    class View(private val label: Component, tab: ChatTab, playerName: String) {
         private val filter = TabFilter(tab, playerName)
         var unread = 0
+        val name: String get() = label.string
 
         fun shows(info: MessageInfo): Boolean = filter.shows(info.text, info.fromPlayer, info.highlighted)
     }
@@ -26,11 +28,10 @@ object ChatTabs {
     private val isActive: Boolean
         get() = Noisegate.config.enabled && Noisegate.config.showTabs && views.isNotEmpty()
 
-    private fun mainTab() = ChatTab(name = Noisegate.text("main_chat.tab").string)
-
     fun rebuild(tabs: List<ChatTab>, playerName: String) {
         val shown = tabs.filter { it.enabled && it.window == null }
-        views = (listOf(mainTab()) + shown).map { View(it, playerName) }
+        val mainChat = View(Noisegate.text("main_chat.tab"), ChatTab(), playerName)
+        views = listOf(mainChat) + shown.map { View(Component.literal(it.name), it, playerName) }
         selected = selected.coerceIn(0, (views.size - 1).coerceAtLeast(0))
         refreshChat()
     }

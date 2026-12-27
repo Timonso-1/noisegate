@@ -35,6 +35,8 @@ class NoisegateGameTest : FabricClientGameTest {
 
     override fun runTest(context: ClientGameTestContext) {
         context.input.resizeWindow(1280, 720)
+        // Has to come before anything saves the config, because that creates the tabs again.
+        checkEquals("Chat", context.fromClient { ChatTabs.views.first().name })
         context.worldBuilder().create().use { world ->
             world.connection.waitForChunksRender()
             context.onClient { setUp(it) }
