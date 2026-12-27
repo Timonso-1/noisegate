@@ -1,59 +1,72 @@
 package dev.timonso.noisegate.gui
 
+import dev.timonso.noisegate.compat.VersionedButton
 import dev.timonso.noisegate.compat.VersionedScreen
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 
-/** Base for the screens of the mod: a centred panel with a title and helpers to fill it. */
+/** Base for the screens of the mod: a centred panel, an optional sidebar and helpers to fill them. */
 abstract class PanelScreen(title: Component, protected val parent: Screen?) : VersionedScreen(title) {
-    private val texts = mutableListOf<(GuiGraphicsExtractor) -> Unit>()
+    private val drawings = mutableListOf<(GuiGraphicsExtractor) -> Unit>()
 
-    protected val panelWidth: Int get() = (width - 16).coerceAtMost(400)
-    protected val left: Int get() = (width - panelWidth) / 2 + PADDING
-    protected val right: Int get() = left + contentWidth
-    protected val contentWidth: Int get() = panelWidth - 2 * PADDING
-    protected val top: Int get() = 6
-    protected val bottom: Int get() = height - 6
+    protected val panelWidth: Int get() = (width - 12).coerceAtMost(460)
+    private val panelHeight: Int get() = (height - 12).coerceAtMost(300)
+    protected val panelLeft: Int get() = (width - panelWidth) / 2
+    protected open val sidebarWidth: Int get() = 0
+
+    protected val left: Int get() = panelLeft + sidebarWidth + PADDING
+    protected val right: Int get() = panelLeft + panelWidth - PADDING
+    protected val contentWidth: Int get() = right - left
+    protected val top: Int get() = (height - panelHeight) / 2
+    protected val bottom: Int get() = top + panelHeight
 
     /** Adds all widgets. Called again whenever the size or the content changes. */
     protected abstract fun build()
 
     final override fun init() {
-        texts.clear()
+        drawings.clear()
         build()
     }
 
+    /** Adds something that is drawn in every frame, below the widgets. */
+    protected fun draw(drawing: (GuiGraphicsExtractor) -> Unit) {
+        drawings += drawing
+    }
+
     protected fun drawText(text: String, x: Int, y: Int, color: Int = Theme.TEXT, maxWidth: Int = contentWidth) {
-        val fitting = if (font.width(text) <= maxWidth) text else font.plainSubstrByWidth(text, maxWidth - 6) + "…"
-        texts += { it.text(font, fitting, x, y, color, false) }
+        val fitting = font.shorten(text, maxWidth)
+        draw { it.text(font, fitting, x, y, color, false) }
     }
 
-    protected fun drawBox(x: Int, y: Int, width: Int, height: Int, color: Int) {
-        texts += { it.fill(x, y, x + width, y + height, color) }
+    /** An icon on a coloured tile of 20 pixels. */
+    protected fun drawTile(icon: Icon, x: Int, y: Int, color: Int) = draw {
+        it.fillRounded(x, y, 20, 20, Theme.faint(color))
+        icon.draw(it, x + 2, y + 2, color)
     }
 
-    protected fun <T : FlatButton> add(button: T): T = addRenderableWidget(button)
+    protected fun <T : VersionedButton> add(button: T): T = addRenderableWidget(button)
 
     protected fun addInput(
         x: Int, y: Int, width: Int, label: Component, value: String, hint: Component? = null, onChange: (String) -> Unit,
     ): EditBox {
-        val box = EditBox(font, x, y, width, 16, label)
+        val box = EditBox(font, x + 5, y + 4, width - 10, 10, label)
+        box.setBordered(false)
         box.setMaxLength(512)
         box.setValue(value)
         if (hint != null) box.setHint(hint)
         box.setResponder(onChange)
+        draw { it.fillFramed(x, y, width, 16, Theme.FIELD, if (box.isFocused) Theme.ACCENT else Theme.BORDER) }
         return addRenderableWidget(box)
     }
 
     override fun drawBelowWidgets(graphics: GuiGraphicsExtractor) {
-        val x = (width - panelWidth) / 2
-        graphics.fill(x, top, x + panelWidth, bottom, Theme.PANEL_BORDER)
-        graphics.fill(x + 1, top + 1, x + panelWidth - 1, bottom - 1, Theme.PANEL)
-        graphics.fill(x, top, x + panelWidth, top + 2, Theme.ACCENT)
-        graphics.text(font, title, left, top + 9, Theme.TEXT, false)
-        texts.forEach { it(graphics) }
+        graphics.fillFramed(panelLeft, top, panelWidth, bottom - top, Theme.PANEL, Theme.BORDER)
+        if (sidebarWidth > 0) {
+            graphics.fill(panelLeft + 1, top + 1, panelLeft + sidebarWidth, bottom - 1, Theme.SIDEBAR)
+        }
+        drawings.forEach { it(graphics) }
     }
 
     override fun onClose() {
@@ -61,6 +74,6 @@ abstract class PanelScreen(title: Component, protected val parent: Screen?) : Ve
     }
 
     protected companion object {
-        const val PADDING = 8
+        const val PADDING = 10
     }
 }

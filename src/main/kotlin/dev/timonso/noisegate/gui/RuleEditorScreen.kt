@@ -16,7 +16,7 @@ class RuleEditorScreen(
     parent: Screen,
     private val rule: FilterRule,
     private val onSave: (FilterRule) -> Unit,
-) : EditorScreen(text("editor.rule"), parent) {
+) : EditorScreen(text("editor.rule"), Icon.RULES, parent) {
 
     private var testMessage = ""
     private var resultY = 0
@@ -30,11 +30,9 @@ class RuleEditorScreen(
             updateResult()
         }
 
-        val matching = nextRow("editor.match")
-        addChoice(matching, 0, 2, "mode", MatchMode.entries, rule.mode) { rule.mode = it }
-        addChoice(matching, 1, 2, "scope", MessageScope.entries, rule.scope) { rule.scope = it }
-
-        addChoice(nextRow("editor.action"), 0, 1, "action", RuleAction.entries, rule.action) { rule.action = it }
+        addChoices(nextRow("editor.match"), "mode", MatchMode.entries, rule.mode, ".short") { rule.mode = it }
+        addChoices(nextRow("editor.messages"), "scope", MessageScope.entries, rule.scope, ".short") { rule.scope = it }
+        addActions(nextRow("editor.action"))
         when (rule.action) {
             RuleAction.REPLACE -> addInput(
                 fieldLeft, nextRow("editor.replacement"), fieldWidth, text("editor.replacement"), rule.replacement,
@@ -47,18 +45,32 @@ class RuleEditorScreen(
         }
 
         val switches = nextRow("editor.options")
-        addSwitch(switches, 0, 3, "editor.ignore_case", rule.ignoreCase) { rule.ignoreCase = it }
-        addSwitch(switches, 1, 3, "editor.evasion", rule.catchEvasion) { rule.catchEvasion = it }
+        addSwitch(switches, 0, 3, "editor.ignore_case", Icon.CASE, rule.ignoreCase) { rule.ignoreCase = it }
+        addSwitch(switches, 1, 3, "editor.evasion", Icon.MASK, rule.catchEvasion) { rule.catchEvasion = it }
             .active = rule.mode != MatchMode.REGEX
-        addSwitch(switches, 2, 3, "editor.sound", rule.sound) { rule.sound = it }
+        addSwitch(switches, 2, 3, "editor.sound", Icon.SOUND, rule.sound) { rule.sound = it }
 
         val test = nextRow("editor.test")
         addInput(fieldLeft, test, fieldWidth, text("editor.test"), testMessage, text("editor.test.hint")) {
             testMessage = it
             updateResult()
         }
-        resultY = test + 20
+        resultY = test + 19
         updateResult()
+    }
+
+    /** One icon for each action and the name of the selected one behind them. */
+    private fun addActions(y: Int) {
+        RuleAction.entries.forEachIndexed { index, action ->
+            val label = text("action.${action.name.lowercase()}")
+            val button = FlatButton(fieldLeft + index * 24, y, 22, 16, label, Icon.of(action), isOn = { rule.action == action }, showLabel = false) {
+                rule.action = action
+                rebuildWidgets()
+            }
+            add(button.withTooltip(label))
+        }
+        val nameLeft = fieldLeft + RuleAction.entries.size * 24 + 4
+        drawText(text("action.${rule.action.name.lowercase()}").string, nameLeft, y + 4, maxWidth = right - nameLeft)
     }
 
     private fun addColors(y: Int) {
