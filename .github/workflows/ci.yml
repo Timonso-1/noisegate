@@ -40,6 +40,8 @@ jobs:
         with:
           name: screenshots
           path: build/run/clientGameTest/screenshots
+          # Without screenshots the test did not run at all.
+          if-no-files-found: error
           retention-days: 14
 
   automerge:

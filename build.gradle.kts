@@ -74,8 +74,16 @@ tasks {
         from("LICENSE") { rename { "${it}_noisegate" } }
     }
 
+    val gametestJar = register<Jar>("gametestJar") {
+        archiveClassifier = "gametest"
+        destinationDirectory = layout.buildDirectory.dir("devlibs")
+        from(sourceSets["gametest"].output)
+    }
+
     // Starts the real game, plays through src/gametest and takes screenshots.
     register<ClientProductionRunTask>("runProductionClientGameTest") {
+        mods.from(gametestJar)
+        runDir = layout.projectDirectory.dir("build/run/clientGameTest")
         jvmArgs.add("-Dfabric.client.gametest")
         useXVFB = true
     }

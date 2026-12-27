@@ -75,7 +75,7 @@ class NoisegateGameTest : FabricClientGameTest {
     private fun checkChatScreen(context: ClientGameTestContext) {
         context.setScreen { ChatScreen("", false) }
         context.waitTicks(5)
-        context.takeScreenshot("chat")
+        capture(context, "chat")
 
         clickButton(context, "Highlights")
         checkEquals(3, context.fromClient { ChatTabs.selected })
@@ -84,17 +84,17 @@ class NoisegateGameTest : FabricClientGameTest {
         checkEquals("still typing", context.fromClient { client ->
             client.gui.screen()!!.children().filterIsInstance<EditBox>().first().value
         })
-        context.takeScreenshot("chat-highlights")
+        capture(context, "chat-highlights")
         clickButton(context, "All")
     }
 
     private fun checkSettings(context: ClientGameTestContext) {
         context.setScreen { NoisegateScreen(null) }
         context.waitTicks(2)
-        context.takeScreenshot("rules")
+        capture(context, "rules")
         for (page in listOf("Tabs", "Log", "Options")) {
             clickButton(context, page)
-            context.takeScreenshot(page.lowercase())
+            capture(context, page.lowercase())
         }
 
         context.setScreen {
@@ -105,8 +105,28 @@ class NoisegateGameTest : FabricClientGameTest {
             client.gui.screen()!!.children().filterIsInstance<EditBox>().last().value = "<Steve> you n.0.0.b"
         }
         context.waitTicks(2)
-        context.takeScreenshot("editor")
+        capture(context, "editor")
         context.setScreen { null }
+    }
+
+    /** Takes a screenshot and makes sure that no buttons overlap or leave the window. */
+    private fun capture(context: ClientGameTestContext, name: String) {
+        context.takeScreenshot(name)
+        context.onClient { client ->
+            val screen = client.gui.screen()!!
+            val widgets = screen.children().filterIsInstance<AbstractWidget>().filter { it.visible }
+            check(widgets.isNotEmpty()) { "$name has no widgets" }
+            for ((index, first) in widgets.withIndex()) {
+                val inside = first.x >= 0 && first.y >= 0 &&
+                    first.x + first.width <= screen.width && first.y + first.height <= screen.height
+                check(inside) { "$name: '${first.message.string}' is outside of ${screen.width}x${screen.height}" }
+                for (second in widgets.drop(index + 1)) {
+                    val overlap = first.x < second.x + second.width && second.x < first.x + first.width &&
+                        first.y < second.y + second.height && second.y < first.y + first.height
+                    check(!overlap) { "$name: '${first.message.string}' overlaps '${second.message.string}'" }
+                }
+            }
+        }
     }
 
     /** Clicks with the real mouse, so that focus and overlapping widgets are tested as well. */
