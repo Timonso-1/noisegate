@@ -16,6 +16,8 @@ abstract class EditorScreen(title: Component, private val icon: Icon, parent: Sc
     protected val fieldLeft: Int get() = left + LABEL_WIDTH
     protected val fieldWidth: Int get() = contentWidth - LABEL_WIDTH
 
+    protected open val iconColor: Int get() = Theme.ACCENT
+
     protected abstract fun buildForm()
     protected abstract fun canSave(): Boolean
     protected abstract fun save()
@@ -24,7 +26,7 @@ abstract class EditorScreen(title: Component, private val icon: Icon, parent: Sc
 
     final override fun build() {
         row = 0
-        drawTile(icon, left, top + 6, Theme.ACCENT)
+        drawTile(icon, left, top + 6) { iconColor }
         drawText(title.string, left + 27, top + 12)
 
         val y = bottom - 24
@@ -60,6 +62,11 @@ abstract class EditorScreen(title: Component, private val icon: Icon, parent: Sc
         val key = "$prefix.${value.name.lowercase()}"
         addInColumn(y, index, values.size, text(key + labelSuffix), null, { value == current }) { onChange(value) }
             .withTooltip(text("$key.info"))
+    }
+
+    protected fun addColorRow(current: () -> Int, onPick: (Int) -> Unit) {
+        val rightEdge = fieldLeft + colorPickerWidth(fieldHeight).coerceAtMost(fieldWidth)
+        addColorPicker(nextRow("editor.color"), fieldHeight, fieldLeft, rightEdge, text("editor.color"), current, onPick)
     }
 
     protected fun addSwitch(

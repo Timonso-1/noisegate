@@ -2,6 +2,7 @@ package dev.timonso.noisegate.gui
 
 import dev.timonso.noisegate.compat.VersionedButton
 import dev.timonso.noisegate.compat.VersionedScreen
+import dev.timonso.noisegate.core.HexColor
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
@@ -42,10 +43,39 @@ abstract class PanelScreen(title: Component, protected val parent: Screen?) : Ve
     }
 
     /** An icon on a coloured tile of 20 pixels. */
-    protected fun drawTile(icon: Icon, x: Int, y: Int, color: Int) = draw {
-        it.fillRounded(x, y, 20, 20, Theme.faint(color))
-        icon.draw(it, x + 2, y + 2, color)
+    protected fun drawTile(icon: Icon, x: Int, y: Int, color: () -> Int) = draw {
+        it.fillRounded(x, y, 20, 20, Theme.faint(color()))
+        icon.draw(it, x + 2, y + 2, color())
     }
+
+    /**
+     * Some colours to click on and a field for any other one, aligned to [rightEdge].
+     * Shows as many colours as fit between [leftEdge] and the field.
+     */
+    protected fun addColorPicker(
+        y: Int, height: Int, leftEdge: Int, rightEdge: Int, label: Component, current: () -> Int, onPick: (Int) -> Unit,
+    ) {
+        val fieldLeft = rightEdge - COLOR_FIELD_WIDTH
+        val step = height + 1
+        val colors = Theme.TEXT_COLORS.take(((fieldLeft - 4 - leftEdge) / step).coerceAtLeast(0))
+        colors.forEachIndexed { index, color ->
+            val x = fieldLeft - 4 - (colors.size - index) * step
+            add(
+                ColorButton(x, y, height, color, { current() == color }) {
+                    onPick(color)
+                    rebuildWidgets()
+                },
+            )
+        }
+        addInput(fieldLeft, y, COLOR_FIELD_WIDTH, height, label, HexColor.format(current())) {
+            // Without rebuilding the widgets, otherwise the field would lose the focus while typing.
+            val color = HexColor.parse(it)
+            if (color != null && color != current()) onPick(color)
+        }
+    }
+
+    /** The width [addColorPicker] needs to show all colours. */
+    protected fun colorPickerWidth(height: Int): Int = Theme.TEXT_COLORS.size * (height + 1) + 4 + COLOR_FIELD_WIDTH
 
     protected fun <T : VersionedButton> add(button: T): T = addRenderableWidget(button)
 
@@ -77,5 +107,6 @@ abstract class PanelScreen(title: Component, protected val parent: Screen?) : Ve
 
     protected companion object {
         const val PADDING = 10
+        const val COLOR_FIELD_WIDTH = 58
     }
 }

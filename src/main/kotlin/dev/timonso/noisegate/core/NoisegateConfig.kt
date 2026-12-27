@@ -14,6 +14,7 @@ data class NoisegateConfig(
     var tabs: MutableList<ChatTab> = defaultTabs(),
     /** Where the main chat is, or null for the place and size that Minecraft gives it. */
     var mainChat: WindowPlacement? = null,
+    var mainChatColor: Int = 0x60A5FA,
 ) {
     companion object {
         /** Examples to start from. They are disabled, so a fresh install changes nothing. */

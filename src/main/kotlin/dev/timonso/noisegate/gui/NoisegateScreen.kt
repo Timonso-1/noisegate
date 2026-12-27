@@ -5,7 +5,6 @@ import dev.timonso.noisegate.Noisegate.text
 import dev.timonso.noisegate.chat.FilterLog
 import dev.timonso.noisegate.core.ChatTab
 import dev.timonso.noisegate.core.FilterRule
-import dev.timonso.noisegate.core.HexColor
 import dev.timonso.noisegate.core.NoisegateConfig
 import dev.timonso.noisegate.core.PatternMatcher
 import dev.timonso.noisegate.core.RuleAction
@@ -107,7 +106,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
                 text("rules.invalid").string
             }
             val spaceForButtons = ACTIONS_WIDTH + ToggleButton.WIDTH + 8
-            drawRow(y, Icon.of(rule.action), color, rule.name.ifBlank { rule.pattern }, summary, spaceForButtons, rule.pattern)
+            drawRow(y, Icon.of(rule.action), { color }, rule.name.ifBlank { rule.pattern }, summary, spaceForButtons, rule.pattern)
 
             addListActions(config.rules, index, y, right - spaceForButtons) { editRule(index) }
             add(
@@ -139,7 +138,12 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         forEachVisible(listOf(null) + config.tabs) { row, tab, y ->
             if (tab == null) {
                 val state = text(if (config.mainChat == null) "main_chat.info" else "main_chat.moved").string
-                drawRow(y, Icon.LOG, Theme.MAIN_CHAT, text("main_chat").string, state, 24)
+                val textWidth = maxOf(font.width(state), font.width(text("main_chat").string))
+                drawRow(y, Icon.LOG, { Theme.opaque(config.mainChatColor) }, text("main_chat").string, state, 24 + COLOR_FIELD_WIDTH + 4)
+                addColorPicker(y + 6, 16, left + 36 + textWidth, right - 26, text("editor.color"), { config.mainChatColor }) {
+                    config.mainChatColor = it
+                    Noisegate.saveAndApply()
+                }
                 addIconButton(right - 21, y + 6, Icon.MOVE, text("layout.title")) { minecraft.gui.setScreen(LayoutScreen(this)) }
             } else {
                 buildTabRow(row - 1, tab, y)
@@ -157,8 +161,8 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         }
         val spaceForButtons = ACTIONS_WIDTH + ToggleButton.WIDTH + 8
         val icon = if (isWindow) Icon.WINDOW else Icon.TABS
-        val color = if (tab.enabled) Theme.ACCENT else Theme.TEXT_MUTED
-        drawRow(y, icon, color, tab.name, summary.joinToString(" · "), spaceForButtons, tab.pattern)
+        val color = if (tab.enabled) Theme.opaque(tab.color) else Theme.TEXT_MUTED
+        drawRow(y, icon, { color }, tab.name, summary.joinToString(" · "), spaceForButtons, tab.pattern)
 
         addListActions(config.tabs, index, y, right - spaceForButtons) { editTab(index) }
         add(
@@ -192,7 +196,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         forEachVisible(entries) { _, entry, y ->
             val icon = if (entry.hidden) Icon.HIDE else Icon.CENSOR
             val details = "${entry.time.format(CLOCK)} · ${entry.rules.joinToString()}"
-            drawRow(y, icon, if (entry.hidden) Theme.DANGER else Theme.ACCENT, entry.text.replace('\n', ' '), details, 24)
+            drawRow(y, icon, { if (entry.hidden) Theme.DANGER else Theme.ACCENT }, entry.text.replace('\n', ' '), details, 24)
             addIconButton(right - 21, y + 6, Icon.COPY, text("log.copy")) { minecraft.keyboardHandler.clipboard = entry.text }
                 .withTooltip(Component.literal(entry.text))
         }
@@ -222,7 +226,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         }
         forEachVisible(options) { _, option, y ->
             val info = if (option.key == "timestamp_color") "" else text("options.${option.key}.info").string
-            drawRow(y, option.icon, if (option.isOn) Theme.ACCENT else Theme.TEXT_MUTED, text("options.${option.key}").string, info, 50)
+            drawRow(y, option.icon, { if (option.isOn) Theme.ACCENT else Theme.TEXT_MUTED }, text("options.${option.key}").string, info, 50)
             option.addControl(y)
         }
     }
@@ -239,20 +243,10 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
             val sample = Timestamp.format(LocalTime.now(), config.timestampTwelveHours, config.timestampSeconds)
             it.text(font, "[$sample]", left + 30, y + 16, Theme.opaque(config.timestampColor), false)
         }
-        val fieldWidth = 58
-        addInput(right - fieldWidth - 5, y + 6, fieldWidth, 16, text("options.timestamp_color"), HexColor.format(config.timestampColor)) {
-            val color = HexColor.parse(it)
-            if (color != null && color != config.timestampColor) {
-                // Without rebuilding the widgets, otherwise the field would lose the focus while typing.
-                config.timestampColor = color
-                Noisegate.saveAndApply()
-            }
-        }
-        val space = contentWidth - 30 - SAMPLE_WIDTH - fieldWidth - 10
-        val colors = Theme.TIMESTAMP_COLORS.take(space / 17)
-        val start = right - fieldWidth - 10 - colors.size * 17
-        colors.forEachIndexed { index, color ->
-            add(ColorButton(start + index * 17, y + 6, 16, color, { config.timestampColor == color }) { change { timestampColor = color } })
+        val label = text("options.timestamp_color")
+        addColorPicker(y + 6, 16, left + 30 + SAMPLE_WIDTH, right - 5, label, { config.timestampColor }) {
+            config.timestampColor = it
+            Noisegate.saveAndApply()
         }
     }
 
@@ -280,7 +274,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     private val showsPatterns: Boolean get() = contentWidth >= 480
 
     /** A card with an icon, a name and details. [reserved] is the space on the right for buttons. */
-    private fun drawRow(y: Int, icon: Icon, color: Int, name: String, details: String, reserved: Int, pattern: String = "") {
+    private fun drawRow(y: Int, icon: Icon, color: () -> Int, name: String, details: String, reserved: Int, pattern: String = "") {
         draw { it.fillRounded(left, y, contentWidth, ROW_HEIGHT - 2, Theme.CARD) }
         drawTile(icon, left + 4, y + 4, color)
         var textWidth = contentWidth - 30 - reserved
@@ -300,7 +294,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         val message = font.shorten(text(key).string, contentWidth)
         val center = left + contentWidth / 2
         val y = (listTop + bottom - 30) / 2 - 18
-        drawTile(icon, center - 10, y, Theme.TEXT_MUTED)
+        drawTile(icon, center - 10, y) { Theme.TEXT_MUTED }
         drawText(message, center - font.width(message) / 2, y + 26, Theme.TEXT_MUTED)
     }
 

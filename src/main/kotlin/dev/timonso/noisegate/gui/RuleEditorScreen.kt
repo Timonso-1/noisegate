@@ -40,7 +40,7 @@ class RuleEditorScreen(
                 rule.replacement = it
                 updateResult()
             }
-            RuleAction.HIGHLIGHT -> addColors(nextRow("editor.color"))
+            RuleAction.HIGHLIGHT -> addColorRow({ rule.color }) { rule.color = it }
             else -> {}
         }
 
@@ -71,12 +71,6 @@ class RuleEditorScreen(
         }
         val nameLeft = fieldLeft + RuleAction.entries.size * 28 + 4
         drawText(text("action.${rule.action.name.lowercase()}").string, nameLeft, y + (fieldHeight - 8) / 2, maxWidth = right - nameLeft)
-    }
-
-    private fun addColors(y: Int) {
-        Theme.HIGHLIGHT_COLORS.forEachIndexed { index, color ->
-            add(ColorButton(fieldLeft + index * (fieldHeight + 3), y, fieldHeight, color, { rule.color == color }) { rule.color = color })
-        }
     }
 
     private fun updateResult() {

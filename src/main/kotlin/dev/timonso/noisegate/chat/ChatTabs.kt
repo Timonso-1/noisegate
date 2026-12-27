@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component
 object ChatTabs {
     /** [label] stays a component, because the tabs are created before the game has loaded its translations. */
     class View(private val label: Component, tab: ChatTab, playerName: String) {
+        val color: Int = tab.color
         private val filter = TabFilter(tab, playerName)
         var unread = 0
         val name: String get() = label.string
@@ -30,7 +31,7 @@ object ChatTabs {
 
     fun rebuild(tabs: List<ChatTab>, playerName: String) {
         val shown = tabs.filter { it.enabled && it.window == null }
-        val mainChat = View(Noisegate.text("main_chat.tab"), ChatTab(), playerName)
+        val mainChat = View(Noisegate.text("main_chat.tab"), ChatTab(color = Noisegate.config.mainChatColor), playerName)
         views = listOf(mainChat) + shown.map { View(Component.literal(it.name), it, playerName) }
         selected = selected.coerceIn(0, (views.size - 1).coerceAtLeast(0))
         refreshChat()

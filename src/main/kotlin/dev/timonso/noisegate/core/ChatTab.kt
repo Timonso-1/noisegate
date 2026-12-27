@@ -14,6 +14,7 @@ data class ChatTab(
     var window: WindowPlacement? = null,
     /** Only matters for windows: whether the normal chat shows the messages as well. */
     var alsoInMainChat: Boolean = false,
+    var color: Int = FilterRule.DEFAULT_COLOR,
 ) {
     /** A copy that shares nothing with the original, unlike [copy]. */
     fun duplicate(): ChatTab = copy(window = window?.copy())

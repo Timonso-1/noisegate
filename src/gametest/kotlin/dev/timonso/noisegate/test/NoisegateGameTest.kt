@@ -5,6 +5,7 @@ import dev.timonso.noisegate.Noisegate
 import dev.timonso.noisegate.chat.ChatHistory
 import dev.timonso.noisegate.chat.ChatTabs
 import dev.timonso.noisegate.chat.ChatWindows
+import dev.timonso.noisegate.chat.ComponentEditor
 import dev.timonso.noisegate.chat.FilterLog
 import dev.timonso.noisegate.chat.FilterableChat
 import dev.timonso.noisegate.chat.MessageInfo
@@ -28,6 +29,9 @@ import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.ConfirmLinkScreen
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.FontDescription
+import net.minecraft.network.chat.contents.objects.PlayerSprite
+import net.minecraft.world.item.component.ResolvableProfile
 
 /** Runs the mod in the real game and takes screenshots of the chat and all screens. */
 @Suppress("UnstableApiUsage")
@@ -47,6 +51,7 @@ class NoisegateGameTest : FabricClientGameTest {
             checkShortcuts(context)
             checkWindows(context)
             checkTimestamps(context)
+            checkPlayerHeads(context)
         }
     }
 
@@ -248,6 +253,18 @@ class NoisegateGameTest : FabricClientGameTest {
         val shown = FilterableChat.current().noisegateMessages().first().content()
         check(shown.string.matches(Regex("""\[\d{1,2}:\d\d:\d\d [AP]M] What time is it\?"""))) { shown.string }
         checkEquals(0xFACC15, shown.siblings.first().style.color!!.value)
+    }
+
+    /** A player head at the start must not keep a pattern from matching and has to survive changes to the text. */
+    private fun checkPlayerHeads(context: ClientGameTestContext) = context.onClient { client ->
+        val profile = ResolvableProfile.createResolved(client.player!!.gameProfile)
+        val message = Component.empty().append(Component.`object`(PlayerSprite(profile, true))).append(">> PM | You -> Steve >> n00b")
+        checkEquals(">> PM | You -> Steve >> n00b", ComponentEditor.textOf(message))
+
+        val verdict = Noisegate.engine.evaluate(ComponentEditor.textOf(message), fromPlayer = false)
+        val changed = ComponentEditor.apply(message, verdict.edits)
+        checkEquals(">> PM | You -> Steve >> ****", ComponentEditor.textOf(changed))
+        checkEquals(true, changed.siblings.first().style.font is FontDescription.PlayerSprite)
     }
 
     /** Takes a screenshot and makes sure that no buttons overlap or leave the window. */
