@@ -26,12 +26,12 @@ class TabEditorScreen(
     private var example = ""
 
     override fun buildForm() {
-        addInput(fieldLeft, nextRow("editor.name"), fieldWidth, text("editor.name"), tab.name) {
+        addInput(fieldLeft, nextRow("editor.name"), fieldWidth, fieldHeight, text("editor.name"), tab.name) {
             tab.name = it
             updateSaveButton()
         }
         addChoices(nextRow("editor.messages"), "scope", MessageScope.entries, tab.scope, ".short") { tab.scope = it }
-        addInput(fieldLeft, nextRow("editor.pattern"), fieldWidth, text("editor.pattern"), tab.pattern, exampleFor(tab.mode)) {
+        addInput(fieldLeft, nextRow("editor.pattern"), fieldWidth, fieldHeight, text("editor.pattern"), tab.pattern, exampleFor(tab.mode)) {
             tab.pattern = it
             updateResult()
         }
@@ -43,7 +43,7 @@ class TabEditorScreen(
             .active = tab.window != null
         addSwitch(switches, 2, 3, "tabs.only_highlighted", Icon.HIGHLIGHT, tab.onlyHighlighted) { tab.onlyHighlighted = it }
 
-        resultY = switches + 22
+        resultY = switches + fieldHeight + 6
         updateResult()
     }
 

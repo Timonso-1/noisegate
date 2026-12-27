@@ -10,8 +10,8 @@ import net.minecraft.network.chat.Component
 
 /** The row of tabs between the messages and the input field. */
 object ChatTabBar {
-    private const val HEIGHT = 12
-    private const val DISTANCE_TO_BOTTOM = 28
+    private const val HEIGHT = 16
+    private const val DISTANCE_TO_BOTTOM = 32
 
     fun addTo(screen: ChatScreen) {
         if (!Noisegate.config.enabled || !Noisegate.config.showTabs) return
@@ -55,7 +55,7 @@ object ChatTabBar {
 
             /** Leaves room for the unread number, so the tabs do not move. */
             fun widthOf(view: ChatTabs.View): Int =
-                (Minecraft.getInstance().font.width("${view.tab.name} 99+") + 6).coerceAtMost(110)
+                (Minecraft.getInstance().font.width("${view.tab.name} 99+") + 14).coerceIn(56, 130)
         }
     }
 }

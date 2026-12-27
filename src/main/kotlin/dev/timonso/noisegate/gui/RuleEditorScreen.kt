@@ -24,8 +24,8 @@ class RuleEditorScreen(
     private var resultColor = Theme.TEXT_MUTED
 
     override fun buildForm() {
-        addInput(fieldLeft, nextRow("editor.name"), fieldWidth, text("editor.name"), rule.name) { rule.name = it }
-        addInput(fieldLeft, nextRow("editor.pattern"), fieldWidth, text("editor.pattern"), rule.pattern, exampleFor(rule.mode)) {
+        addInput(fieldLeft, nextRow("editor.name"), fieldWidth, fieldHeight, text("editor.name"), rule.name) { rule.name = it }
+        addInput(fieldLeft, nextRow("editor.pattern"), fieldWidth, fieldHeight, text("editor.pattern"), rule.pattern, exampleFor(rule.mode)) {
             rule.pattern = it
             updateResult()
         }
@@ -35,7 +35,7 @@ class RuleEditorScreen(
         addActions(nextRow("editor.action"))
         when (rule.action) {
             RuleAction.REPLACE -> addInput(
-                fieldLeft, nextRow("editor.replacement"), fieldWidth, text("editor.replacement"), rule.replacement,
+                fieldLeft, nextRow("editor.replacement"), fieldWidth, fieldHeight, text("editor.replacement"), rule.replacement,
             ) {
                 rule.replacement = it
                 updateResult()
@@ -51,11 +51,11 @@ class RuleEditorScreen(
         addSwitch(switches, 2, 3, "editor.sound", Icon.SOUND, rule.sound) { rule.sound = it }
 
         val test = nextRow("editor.test")
-        addInput(fieldLeft, test, fieldWidth, text("editor.test"), testMessage, text("editor.test.hint")) {
+        addInput(fieldLeft, test, fieldWidth, fieldHeight, text("editor.test"), testMessage, text("editor.test.hint")) {
             testMessage = it
             updateResult()
         }
-        resultY = test + 19
+        resultY = test + fieldHeight + 3
         updateResult()
     }
 
@@ -63,19 +63,19 @@ class RuleEditorScreen(
     private fun addActions(y: Int) {
         RuleAction.entries.forEachIndexed { index, action ->
             val label = text("action.${action.name.lowercase()}")
-            val button = FlatButton(fieldLeft + index * 24, y, 22, 16, label, Icon.of(action), isOn = { rule.action == action }, showLabel = false) {
+            val button = FlatButton(fieldLeft + index * 28, y, 26, fieldHeight, label, Icon.of(action), isOn = { rule.action == action }, showLabel = false) {
                 rule.action = action
                 rebuildWidgets()
             }
             add(button.withTooltip(label))
         }
-        val nameLeft = fieldLeft + RuleAction.entries.size * 24 + 4
-        drawText(text("action.${rule.action.name.lowercase()}").string, nameLeft, y + 4, maxWidth = right - nameLeft)
+        val nameLeft = fieldLeft + RuleAction.entries.size * 28 + 4
+        drawText(text("action.${rule.action.name.lowercase()}").string, nameLeft, y + (fieldHeight - 8) / 2, maxWidth = right - nameLeft)
     }
 
     private fun addColors(y: Int) {
         Theme.HIGHLIGHT_COLORS.forEachIndexed { index, color ->
-            add(ColorButton(fieldLeft + index * 19, y, 16, color, { rule.color == color }) { rule.color = color })
+            add(ColorButton(fieldLeft + index * (fieldHeight + 3), y, fieldHeight, color, { rule.color == color }) { rule.color = color })
         }
     }
 

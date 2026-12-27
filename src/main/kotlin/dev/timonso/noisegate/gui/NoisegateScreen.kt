@@ -25,7 +25,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
 
     private val config get() = Noisegate.config
     private val isWide: Boolean get() = panelWidth >= 380
-    override val sidebarWidth: Int get() = if (isWide) 120 else 30
+    override val sidebarWidth: Int get() = if (panelWidth >= 600) 140 else if (isWide) 120 else 30
     private val listTop: Int get() = top + 38
     private val visibleRows: Int get() = ((bottom - 30 - listTop) / ROW_HEIGHT).coerceAtLeast(1)
 
@@ -104,7 +104,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
                 text("rules.invalid").string
             }
             val spaceForButtons = ACTIONS_WIDTH + ToggleButton.WIDTH + 8
-            drawRow(y, Icon.of(rule.action), color, rule.name.ifBlank { rule.pattern }, summary, spaceForButtons)
+            drawRow(y, Icon.of(rule.action), color, rule.name.ifBlank { rule.pattern }, summary, spaceForButtons, rule.pattern)
 
             addListActions(config.rules, index, y, right - spaceForButtons) { editRule(index) }
             add(
@@ -139,10 +139,10 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
                 add(text(if (isWindow) "tabs.window" else "editor.tab_only").string)
                 add(text("scope.${tab.scope.name.lowercase()}").string)
                 if (tab.onlyHighlighted) add(text("tabs.only_highlighted").string)
-                if (tab.pattern.isNotBlank()) add("\"${tab.pattern}\"")
+                if (tab.pattern.isNotBlank() && !showsPatterns) add("\"${tab.pattern}\"")
             }
             val icon = if (isWindow) Icon.WINDOW else Icon.TABS
-            drawRow(y, icon, if (isWindow) WINDOW_COLOR else Theme.ACCENT, tab.name, summary.joinToString(" · "), ACTIONS_WIDTH + 4)
+            drawRow(y, icon, if (isWindow) WINDOW_COLOR else Theme.ACCENT, tab.name, summary.joinToString(" · "), ACTIONS_WIDTH + 4, tab.pattern)
             addListActions(config.tabs, index, y, right - ACTIONS_WIDTH - 4) { editTab(index) }
         }
     }
@@ -225,11 +225,22 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         }
     }
 
+    /** Whether the rows are wide enough to show the pattern next to the name. */
+    private val showsPatterns: Boolean get() = contentWidth >= 480
+
     /** A card with an icon, a name and details. [reserved] is the space on the right for buttons. */
-    private fun drawRow(y: Int, icon: Icon, color: Int, name: String, details: String, reserved: Int) {
+    private fun drawRow(y: Int, icon: Icon, color: Int, name: String, details: String, reserved: Int, pattern: String = "") {
         draw { it.fillRounded(left, y, contentWidth, ROW_HEIGHT - 2, Theme.CARD) }
         drawTile(icon, left + 4, y + 4, color)
-        val textWidth = contentWidth - 30 - reserved
+        var textWidth = contentWidth - 30 - reserved
+        if (pattern.isNotBlank() && showsPatterns) {
+            val patternWidth = textWidth / 2 - 8
+            textWidth /= 2
+            val x = left + 30 + textWidth
+            val shown = font.shorten(pattern, patternWidth - 10)
+            draw { it.fillRounded(x, y + 6, font.width(shown) + 10, 16, Theme.FIELD) }
+            drawText(shown, x + 5, y + 10, Theme.TEXT_MUTED, patternWidth)
+        }
         drawText(name, left + 30, y + 5, maxWidth = textWidth)
         drawText(details, left + 30, y + 16, Theme.TEXT_MUTED, textWidth)
     }

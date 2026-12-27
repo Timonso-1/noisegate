@@ -10,6 +10,9 @@ import net.minecraft.network.chat.Component
 abstract class EditorScreen(title: Component, private val icon: Icon, parent: Screen) : PanelScreen(title, parent) {
     private var row = 0
 
+    /** Uses larger controls if the screen has room for them. */
+    private val rowHeight: Int get() = if (bottom - top >= 300) 26 else 20
+    protected val fieldHeight: Int get() = rowHeight - 4
     protected val fieldLeft: Int get() = left + LABEL_WIDTH
     protected val fieldWidth: Int get() = contentWidth - LABEL_WIDTH
 
@@ -42,8 +45,8 @@ abstract class EditorScreen(title: Component, private val icon: Icon, parent: Sc
 
     /** Starts the next line of the form and returns its y position. */
     protected fun nextRow(labelKey: String): Int {
-        val y = top + 31 + row++ * ROW_HEIGHT
-        drawText(text(labelKey).string, left, y + 4, Theme.TEXT_MUTED, LABEL_WIDTH - 4)
+        val y = top + 31 + row++ * rowHeight
+        drawText(text(labelKey).string, left, y + (fieldHeight - 8) / 2, Theme.TEXT_MUTED, LABEL_WIDTH - 4)
         return y
     }
 
@@ -70,7 +73,7 @@ abstract class EditorScreen(title: Component, private val icon: Icon, parent: Sc
         val start = fieldLeft + column * (fieldWidth + 2) / columns
         val end = fieldLeft + (column + 1) * (fieldWidth + 2) / columns - 2
         return add(
-            FlatButton(start, y, end - start, 16, label, icon, isOn = isOn) {
+            FlatButton(start, y, end - start, fieldHeight, label, icon, isOn = isOn) {
                 onClick()
                 rebuildWidgets()
             },
@@ -79,6 +82,5 @@ abstract class EditorScreen(title: Component, private val icon: Icon, parent: Sc
 
     private companion object {
         const val LABEL_WIDTH = 66
-        const val ROW_HEIGHT = 20
     }
 }

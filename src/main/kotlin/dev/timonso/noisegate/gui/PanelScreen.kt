@@ -11,8 +11,9 @@ import net.minecraft.network.chat.Component
 abstract class PanelScreen(title: Component, protected val parent: Screen?) : VersionedScreen(title) {
     private val drawings = mutableListOf<(GuiGraphicsExtractor) -> Unit>()
 
-    protected val panelWidth: Int get() = (width - 12).coerceAtMost(460)
-    private val panelHeight: Int get() = (height - 12).coerceAtMost(300)
+    // Three quarters of the screen, but never so small that the content would not fit.
+    protected val panelWidth: Int get() = maxOf(width * 3 / 4, 460).coerceAtMost(width - 12)
+    private val panelHeight: Int get() = maxOf(height * 4 / 5, 300).coerceAtMost(height - 12)
     protected val panelLeft: Int get() = (width - panelWidth) / 2
     protected open val sidebarWidth: Int get() = 0
 
@@ -49,15 +50,16 @@ abstract class PanelScreen(title: Component, protected val parent: Screen?) : Ve
     protected fun <T : VersionedButton> add(button: T): T = addRenderableWidget(button)
 
     protected fun addInput(
-        x: Int, y: Int, width: Int, label: Component, value: String, hint: Component? = null, onChange: (String) -> Unit,
+        x: Int, y: Int, width: Int, height: Int, label: Component, value: String, hint: Component? = null,
+        onChange: (String) -> Unit,
     ): EditBox {
-        val box = EditBox(font, x + 5, y + 4, width - 10, 10, label)
+        val box = EditBox(font, x + 5, y + (height - 8) / 2, width - 10, 10, label)
         box.setBordered(false)
         box.setMaxLength(512)
         box.setValue(value)
         if (hint != null) box.setHint(hint)
         box.setResponder(onChange)
-        draw { it.fillFramed(x, y, width, 16, Theme.FIELD, if (box.isFocused) Theme.ACCENT else Theme.BORDER) }
+        draw { it.fillFramed(x, y, width, height, Theme.FIELD, if (box.isFocused) Theme.ACCENT else Theme.BORDER) }
         return addRenderableWidget(box)
     }
 
