@@ -25,6 +25,9 @@ class TabFilter(val tab: ChatTab, playerName: String = "") {
     fun shows(text: String, fromPlayer: Boolean, highlighted: Boolean): Boolean {
         if (!tab.scope.includes(fromPlayer)) return false
         if (tab.onlyHighlighted && !highlighted) return false
-        return tab.pattern.isBlank() || matcher?.matches(text) == true
+        return matchesPattern(text)
     }
+
+    /** Only looks at the pattern and ignores the other settings of the tab. */
+    fun matchesPattern(text: String): Boolean = tab.pattern.isBlank() || matcher?.matches(text) == true
 }

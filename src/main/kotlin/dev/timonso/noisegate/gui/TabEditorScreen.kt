@@ -3,6 +3,7 @@ package dev.timonso.noisegate.gui
 import dev.timonso.noisegate.Noisegate
 import dev.timonso.noisegate.Noisegate.text
 import dev.timonso.noisegate.chat.ChatHistory
+import dev.timonso.noisegate.chat.MessageInfo
 import dev.timonso.noisegate.core.ChatTab
 import dev.timonso.noisegate.core.MatchMode
 import dev.timonso.noisegate.core.MessageScope
@@ -58,7 +59,18 @@ class TabEditorScreen(
         val messages = ChatHistory.messages.map { it.info }
         val matching = messages.filter { filter.shows(it.text, it.fromPlayer, it.highlighted) }
         result = text("tabs.preview", matching.size, messages.size).string
-        example = matching.lastOrNull()?.text?.replace('\n', ' ').orEmpty()
+        example = matching.lastOrNull()?.text?.replace('\n', ' ') ?: explainNoMatch(filter, messages)
+    }
+
+    /** Names the setting that keeps out messages which match the pattern. Empty if there are none. */
+    private fun explainNoMatch(filter: TabFilter, messages: List<MessageInfo>): String {
+        val matching = messages.filter { filter.matchesPattern(it.text) }
+        val inScope = matching.filter { tab.scope.includes(it.fromPlayer) }
+        return when {
+            matching.isEmpty() -> ""
+            inScope.isEmpty() -> text("tabs.preview.wrong_scope", matching.size).string
+            else -> text("tabs.preview.not_highlighted", inScope.size).string
+        }
     }
 
     private fun isPatternValid(): Boolean =
