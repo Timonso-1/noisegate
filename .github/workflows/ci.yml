@@ -21,8 +21,12 @@ jobs:
       java-version: "25"
 
   game-test:
-    name: Game test
+    name: Game test (${{ matrix.version }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["26.3", "26.4"]
     timeout-minutes: 30
     permissions:
       contents: read
@@ -34,12 +38,12 @@ jobs:
           java-version: "25"
       - uses: gradle/actions/setup-gradle@v6
       - run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers
-      - run: ./gradlew runProductionClientGameTest --stacktrace
+      - run: ./gradlew :fabric-${{ matrix.version }}:runProductionClientGameTest --stacktrace
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: screenshots
-          path: build/run/clientGameTest/screenshots
+          name: screenshots-${{ matrix.version }}
+          path: fabric-${{ matrix.version }}/build/run/clientGameTest/screenshots
           # Without screenshots the test did not run at all.
           if-no-files-found: error
           retention-days: 14

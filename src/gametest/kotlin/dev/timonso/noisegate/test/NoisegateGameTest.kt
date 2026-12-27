@@ -1,5 +1,6 @@
 package dev.timonso.noisegate.test
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.timonso.noisegate.Noisegate
 import dev.timonso.noisegate.chat.ChatTabs
 import dev.timonso.noisegate.chat.FilterLog
@@ -139,7 +140,7 @@ class NoisegateGameTest : FabricClientGameTest {
         }
         context.input.setCursorPos(x, y)
         context.waitTick()
-        context.input.pressMouse(0)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(2)
     }
 

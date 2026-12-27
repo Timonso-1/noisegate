@@ -1,8 +1,8 @@
 package dev.timonso.noisegate.gui
 
+import dev.timonso.noisegate.compat.VersionedButton
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.network.chat.Component
 
@@ -16,18 +16,20 @@ open class FlatButton(
     private val isOn: () -> Boolean = { false },
     private val textColor: Int = Theme.TEXT,
     onClick: () -> Unit,
-) : Button(x, y, width, height, label, { onClick() }, DEFAULT_NARRATION) {
+) : VersionedButton(x, y, width, height, label, onClick) {
+
+    protected val isPointedAt: Boolean get() = isHovered || isFocused
 
     fun withTooltip(text: Component): FlatButton {
         setTooltip(Tooltip.create(text))
         return this
     }
 
-    override fun extractContents(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float) {
+    override fun draw(graphics: GuiGraphicsExtractor) {
         val on = isOn()
         val background = when {
             on -> Theme.ACCENT_DARK
-            active && isHoveredOrFocused -> Theme.BUTTON_HOVER
+            active && isPointedAt -> Theme.BUTTON_HOVER
             else -> Theme.BUTTON
         }
         graphics.fill(x, y, x + width, y + height, background)
@@ -50,8 +52,8 @@ class ColorButton(
     onClick: () -> Unit,
 ) : FlatButton(x, y, size, size, Component.literal("#%06X".format(color)), isOn, onClick = onClick) {
 
-    override fun extractContents(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float) {
-        val border = if (isOn() || isHoveredOrFocused) Theme.TEXT else Theme.PANEL_BORDER
+    override fun draw(graphics: GuiGraphicsExtractor) {
+        val border = if (isOn() || isPointedAt) Theme.TEXT else Theme.PANEL_BORDER
         graphics.fill(x, y, x + width, y + height, border)
         graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, Theme.opaque(color))
     }

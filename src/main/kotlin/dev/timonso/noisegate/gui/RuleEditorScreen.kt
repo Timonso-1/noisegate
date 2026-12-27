@@ -91,8 +91,7 @@ class RuleEditorScreen(
 
     override fun save() = onSave(rule)
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float) {
-        super.extractRenderState(graphics, mouseX, mouseY, a)
+    override fun drawAboveWidgets(graphics: GuiGraphicsExtractor) {
         graphics.text(font, font.plainSubstrByWidth(result, fieldWidth), fieldLeft, resultY, resultColor, false)
     }
 }

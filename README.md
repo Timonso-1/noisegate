@@ -5,7 +5,7 @@
 <h1 align="center">Noisegate</h1>
 
 <p align="center">
-  Client-side chat filter for Minecraft 26.3 (Fabric).<br>
+  Client-side chat filter for Minecraft 26.3 and 26.4.1 (Fabric).<br>
   Named after the audio effect that mutes everything below a threshold, so only the signal gets through.
 </p>
 
@@ -28,8 +28,8 @@ Hover texts, links and colours of a message stay intact when a part of it is cha
 
 ## Installation
 
-1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft 26.3.
-2. Put [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) and Noisegate into the `mods` folder.
+1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft 26.3 or 26.4.1.
+2. Put [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) and the Noisegate jar for your Minecraft version into the `mods` folder.
 3. Optional: [Mod Menu](https://modrinth.com/mod/modmenu) adds a settings button to the mod list.
 
 ## Usage
@@ -60,9 +60,9 @@ Many servers send player chat as system messages. If a rule for "Players" does n
 ## Build
 
 ```bash
-./gradlew build                          # jar in build/libs, runs the unit tests
-./gradlew runClient                      # starts the game with the mod
-./gradlew runProductionClientGameTest    # plays through the mod and takes screenshots
+./gradlew build                                       # jars in fabric-*/build/libs, runs the unit tests
+./gradlew :fabric-26.4:runClient                      # starts the game with the mod
+./gradlew :fabric-26.4:runProductionClientGameTest    # plays through the mod and takes screenshots
 ```
 
 Requires Java 25.
@@ -76,6 +76,9 @@ Requires Java 25.
 | `chat` | Applies the rules to incoming messages |
 | `gui` | Settings screens and tab bar |
 | `mixin` | The single hook into Minecraft's chat |
+
+The code in `src/` is shared by all Minecraft versions. The folders `fabric-26.3` and `fabric-26.4` only contain
+the version numbers and the few classes that differ (`compat`).
 
 ## License
 

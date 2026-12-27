@@ -1,12 +1,13 @@
 package dev.timonso.noisegate.gui
 
+import dev.timonso.noisegate.compat.VersionedScreen
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 
 /** Base for the screens of the mod: a centred panel with a title and helpers to fill it. */
-abstract class PanelScreen(title: Component, protected val parent: Screen?) : Screen(title) {
+abstract class PanelScreen(title: Component, protected val parent: Screen?) : VersionedScreen(title) {
     private val texts = mutableListOf<(GuiGraphicsExtractor) -> Unit>()
 
     protected val panelWidth: Int get() = (width - 16).coerceAtMost(400)
@@ -46,14 +47,13 @@ abstract class PanelScreen(title: Component, protected val parent: Screen?) : Sc
         return addRenderableWidget(box)
     }
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float) {
+    override fun drawBelowWidgets(graphics: GuiGraphicsExtractor) {
         val x = (width - panelWidth) / 2
         graphics.fill(x, top, x + panelWidth, bottom, Theme.PANEL_BORDER)
         graphics.fill(x + 1, top + 1, x + panelWidth - 1, bottom - 1, Theme.PANEL)
         graphics.fill(x, top, x + panelWidth, top + 2, Theme.ACCENT)
         graphics.text(font, title, left, top + 9, Theme.TEXT, false)
         texts.forEach { it(graphics) }
-        super.extractRenderState(graphics, mouseX, mouseY, a)
     }
 
     override fun onClose() {
