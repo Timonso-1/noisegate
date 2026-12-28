@@ -448,8 +448,8 @@ class NoisegateGameTest : FabricClientGameTest {
         context.waitTicks(2)
         capture(context, "export")
         clickButton(context, "Copy")
-        val shared = context.fromClient { ShareCode.decode(it.keyboardHandler.clipboard) }
-        checkEquals(1, shared?.tabs?.size)
+        val sharedTabs = context.fromClient { ShareCode.decode(it.keyboardHandler.clipboard)?.tabs?.size ?: 0 }
+        checkEquals(1, sharedTabs)
         clickButton(context, "Import")
         context.waitTicks(2)
         capture(context, "import")
