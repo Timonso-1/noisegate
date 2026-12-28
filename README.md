@@ -29,7 +29,7 @@ Hover texts, links and colours of a message stay intact when a part of it is cha
 
 ## Screenshots
 
-Chat windows with their own filters and colours, placed freely on the screen (names of other players are covered):
+Chat windows with their own filters and colours, placed freely on the screen (names of the server and of other players are covered):
 
 <img src="docs/screenshots/chat.png" alt="Minecraft with separate windows for team chat, private messages, joins, deaths and spam next to the main chat">
 
