@@ -4,6 +4,7 @@ import dev.timonso.noisegate.Noisegate
 import dev.timonso.noisegate.Noisegate.text
 import dev.timonso.noisegate.chat.FilterLog
 import dev.timonso.noisegate.core.ChatTab
+import dev.timonso.noisegate.core.Counters
 import dev.timonso.noisegate.core.FilterRule
 import dev.timonso.noisegate.core.NoisegateConfig
 import dev.timonso.noisegate.core.PatternMatcher
@@ -14,16 +15,19 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 import java.net.URI
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
-/** The main screen with the pages for rules, tabs, the log and the options. */
+/** The main screen with the pages for rules, tabs, the log, the statistics and the options. */
 class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
-    private enum class Page(val icon: Icon) { RULES(Icon.RULES), TABS(Icon.TABS), LOG(Icon.LOG), OPTIONS(Icon.OPTIONS) }
+    private enum class Page(val icon: Icon) { RULES(Icon.RULES), TABS(Icon.TABS), LOG(Icon.LOG), STATS(Icon.STATS), OPTIONS(Icon.OPTIONS) }
 
     private var page = Page.RULES
     private var scroll = 0
     private var maxScroll = 0
+    private var showsToday = true
+    private var confirmsReset = false
 
     private val config get() = Noisegate.config
     private val isWide: Boolean get() = panelWidth >= 380
@@ -38,6 +42,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
             Page.RULES -> buildRules()
             Page.TABS -> buildTabs()
             Page.LOG -> buildLog()
+            Page.STATS -> buildStats()
             Page.OPTIONS -> buildOptions()
         }
         val doneWidth = 70
@@ -59,6 +64,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
                 NavigationButton(x, top + 32 + index * 22, itemWidth, label, target.icon, isWide, { page == target }) {
                     page = target
                     scroll = 0
+                    confirmsReset = false
                     rebuildWidgets()
                 },
             )
@@ -202,6 +208,151 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         }
     }
 
+    // Statistics
+
+    /** A number at the top of the page. */
+    private class Figure(val key: String, val icon: Icon, val value: String, val color: Int = Theme.ACCENT)
+
+    /** A line of one of the two lists, with a bar that compares its [count] to the others. */
+    private class Bar(val name: String, val count: Int, val color: Int)
+
+    private fun buildStats() {
+        val statistics = Noisegate.statistics.apply { startDay(LocalDate.now()) }
+        val counters = if (showsToday) statistics.today else statistics.total
+
+        val reset = text(if (confirmsReset) "stats.reset_confirm" else "stats.reset")
+        var taken = addHeaderButton(reset, Icon.DELETE, ButtonStyle.NORMAL) {
+            if (confirmsReset) Noisegate.resetStatistics()
+            confirmsReset = !confirmsReset
+            rebuildWidgets()
+        }
+        for (today in listOf(false, true)) {
+            val label = text(if (today) "stats.today" else "stats.total")
+            val width = FlatButton.widthFor(label)
+            taken += 4 + width
+            add(
+                FlatButton(right - taken, top + 10, width, 18, label, isOn = { showsToday == today }) {
+                    showsToday = today
+                    scroll = 0
+                    rebuildWidgets()
+                },
+            )
+        }
+        describe("page.stats.info", contentWidth - taken - 6)
+
+        val percent = if (counters.messages == 0) 0 else counters.hidden * 100 / counters.messages
+        // What the player did has its own block and colour, so it cannot be mistaken for the whole chat.
+        val own = listOf(
+            Figure("sent", Icon.REPLACE, "${counters.sent}", OWN_COLOR),
+            Figure("commands", Icon.OPTIONS, "${counters.commands}", OWN_COLOR),
+            Figure("private_sent", Icon.COPY, "${counters.privateSent}", OWN_COLOR),
+            Figure("mentions", Icon.SOUND, "${counters.mentions}", OWN_COLOR),
+        )
+        val chat = listOf(
+            Figure("messages", Icon.LOG, "${counters.messages}"),
+            Figure("hidden", Icon.HIDE, if (counters.hidden == 0) "0" else "${counters.hidden} ($percent%)", Theme.DANGER),
+            Figure("changed", Icon.CENSOR, "${counters.changed}"),
+            Figure("highlighted", Icon.HIGHLIGHT, "${counters.highlighted}"),
+            Figure("repeats", Icon.MERGE, "${counters.repeats}"),
+        )
+        val ownTitle = "${text("stats.you").string} · ${Noisegate.playerName}"
+        val chatTitle = text("stats.whole_chat").string
+
+        val listsTop = if (contentWidth < COMPACT_BELOW) {
+            // Small windows show the two blocks next to each other, with one line per number.
+            val width = (contentWidth - 10) / 2
+            drawBlockTitle(ownTitle, OWN_COLOR, left, listTop, width)
+            drawBlockTitle(chatTitle, Theme.ACCENT, left + width + 10, listTop, width)
+            drawLines(own, left, listTop + BLOCK_TITLE_HEIGHT, width)
+            drawLines(chat, left + width + 10, listTop + BLOCK_TITLE_HEIGHT, width)
+            listTop + BLOCK_TITLE_HEIGHT + chat.size * LINE_STEP + 3
+        } else {
+            val chatTop = listTop + BLOCK_TITLE_HEIGHT + FIGURE_HEIGHT + 5
+            drawBlockTitle(ownTitle, OWN_COLOR, left, listTop, contentWidth)
+            drawFigures(listTop + BLOCK_TITLE_HEIGHT, own)
+            drawBlockTitle(chatTitle, Theme.ACCENT, left, chatTop, contentWidth)
+            drawFigures(chatTop + BLOCK_TITLE_HEIGHT, chat)
+            chatTop + BLOCK_TITLE_HEIGHT + FIGURE_HEIGHT + 5
+        }
+        drawBarLists(listsTop, ruleBars(counters), chatBars(counters))
+    }
+
+    private fun drawBlockTitle(title: String, color: Int, x: Int, y: Int, width: Int) {
+        drawText(title, x, y, color, width)
+        draw { it.fill(x, y + 10, x + width, y + 11, color) }
+    }
+
+    private fun drawFigures(y: Int, figures: List<Figure>) {
+        val width = (contentWidth - (figures.size - 1) * FIGURE_GAP) / figures.size
+        figures.forEachIndexed { index, figure ->
+            val x = left + index * (width + FIGURE_GAP)
+            draw { it.fillRounded(x, y, width, FIGURE_HEIGHT, Theme.CARD) }
+            // The icon only fits next to the text if there is enough room.
+            val indent = if (width >= 90) 26 else 5
+            if (indent > 5) drawTile(figure.icon, x + 3, y + 3) { figure.color }
+            drawText(figure.value, x + indent, y + 4, maxWidth = width - indent - 2)
+            drawText(text("stats.${figure.key}").string, x + indent, y + 15, Theme.TEXT_MUTED, width - indent - 2)
+        }
+    }
+
+    private fun drawLines(figures: List<Figure>, x: Int, y: Int, width: Int) {
+        figures.forEachIndexed { index, figure ->
+            val lineY = y + index * LINE_STEP
+            val valueWidth = font.width(figure.value)
+            draw { it.fillRounded(x, lineY, width, LINE_STEP - 2, Theme.CARD) }
+            drawText(text("stats.${figure.key}").string, x + 4, lineY + 2, Theme.TEXT_MUTED, width - valueWidth - 11)
+            drawText(figure.value, x + width - valueWidth - 4, lineY + 2, maxWidth = width)
+        }
+    }
+
+    private fun ruleBars(counters: Counters): List<Bar> = counters.rules.map { (name, count) ->
+        val rule = config.rules.firstOrNull { it.name.ifBlank { it.pattern } == name }
+        val color = when (rule?.action) {
+            RuleAction.HIDE -> Theme.DANGER
+            RuleAction.HIGHLIGHT -> Theme.opaque(rule.color)
+            null -> Theme.TEXT_MUTED
+            else -> Theme.ACCENT
+        }
+        Bar(name, count, color)
+    }.sortedByDescending { it.count }
+
+    private fun chatBars(counters: Counters): List<Bar> {
+        val others = counters.chats.map { (name, count) ->
+            val tab = config.tabs.firstOrNull { it.name == name }
+            Bar(name, count, tab?.let { Theme.opaque(it.color) } ?: Theme.TEXT_MUTED)
+        }
+        val main = Bar(text("main_chat").string, counters.mainChat, Theme.opaque(config.mainChatColor))
+        return (others + main).filter { it.count > 0 }.sortedByDescending { it.count }
+    }
+
+    /** Two lists next to each other that scroll together. */
+    private fun drawBarLists(y: Int, rules: List<Bar>, chats: List<Bar>) {
+        val rows = ((bottom - 28 - y - 13) / BAR_HEIGHT).coerceAtLeast(1)
+        maxScroll = (maxOf(rules.size, chats.size) - rows).coerceAtLeast(0)
+        scroll = scroll.coerceIn(0, maxScroll)
+
+        val width = (contentWidth - 10) / 2
+        for ((column, list) in listOf("rules" to rules, "chats" to chats).withIndex()) {
+            val (key, bars) = list
+            val x = left + column * (width + 10)
+            drawText(text("stats.$key").string, x, y, maxWidth = width)
+            if (bars.isEmpty()) drawText(text("stats.empty").string, x, y + 14, Theme.TEXT_MUTED, width)
+
+            val highest = bars.maxOfOrNull { it.count } ?: 0
+            bars.drop(scroll).take(rows).forEachIndexed { index, bar ->
+                val rowY = y + 13 + index * BAR_HEIGHT
+                val count = "${bar.count}"
+                drawText(bar.name, x, rowY, Theme.TEXT_MUTED, width - font.width(count) - 6)
+                drawText(count, x + width - font.width(count), rowY, maxWidth = width)
+                val filled = (width.toLong() * bar.count / highest).toInt().coerceAtLeast(2)
+                draw {
+                    it.fill(x, rowY + 10, x + width, rowY + 12, Theme.CARD)
+                    it.fill(x, rowY + 10, x + filled, rowY + 12, bar.color)
+                }
+            }
+        }
+    }
+
     // Options
 
     /** A row of the page. [addControl] gets the y position of the row and adds a switch or something similar. */
@@ -335,6 +486,13 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         const val ROW_HEIGHT = 30
         const val ACTIONS_WIDTH = 68
         const val SAMPLE_WIDTH = 80
+        const val FIGURE_HEIGHT = 26
+        const val FIGURE_GAP = 3
+        const val LINE_STEP = 14
+        const val BLOCK_TITLE_HEIGHT = 14
+        const val OWN_COLOR = 0xFF60A5FA.toInt()
+        const val COMPACT_BELOW = 420
+        const val BAR_HEIGHT = 15
         val GITHUB: URI = URI.create("https://github.com/Timonso-1")
         val CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
         val MERGE_WINDOWS = listOf(10, 30, 60, 300)
