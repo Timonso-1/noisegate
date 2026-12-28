@@ -34,6 +34,9 @@ open class FlatButton(
 
     protected val isPointedAt: Boolean get() = isHovered || isFocused
 
+    /** Buttons whose icon changes override this. */
+    protected open val currentIcon: Icon? get() = icon
+
     fun withTooltip(text: Component): FlatButton {
         setTooltip(Tooltip.create(text))
         return this
@@ -63,6 +66,7 @@ open class FlatButton(
 
     private fun drawContent(graphics: GuiGraphicsExtractor, contentColor: Int) {
         val font = Minecraft.getInstance().font
+        val icon = currentIcon
         val iconWidth = if (icon != null) ICON_WIDTH else 0
         val text = if (showLabel) font.shorten(message.string, width - iconWidth - 4) else ""
         val gap = if (icon != null && text.isNotEmpty()) 3 else 0

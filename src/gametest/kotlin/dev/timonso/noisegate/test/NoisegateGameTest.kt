@@ -18,6 +18,7 @@ import dev.timonso.noisegate.core.RuleAction
 import dev.timonso.noisegate.core.WindowPlacement
 import dev.timonso.noisegate.gui.LayoutScreen
 import dev.timonso.noisegate.gui.NoisegateScreen
+import dev.timonso.noisegate.gui.SearchScreen
 import dev.timonso.noisegate.gui.PatternListScreen
 import dev.timonso.noisegate.gui.RuleEditorScreen
 import dev.timonso.noisegate.gui.TabEditorScreen
@@ -57,6 +58,7 @@ class NoisegateGameTest : FabricClientGameTest {
             checkPlayerHeads(context)
             checkMessageMenu(context)
             checkLongHistory(context)
+            checkDragAndScreens(context)
         }
     }
 
@@ -383,6 +385,73 @@ class NoisegateGameTest : FabricClientGameTest {
             client.gui.hud.chat.clearMessages(true)
             Noisegate.config.longHistory = false
             Noisegate.config.mainChat = null
+            Noisegate.saveAndApply()
+        }
+    }
+
+    /** Grabbing a window in the open chat, the lock, the search and a server profile. */
+    private fun checkDragAndScreens(context: ClientGameTestContext) {
+        context.onClient {
+            Noisegate.config.tabs.clear()
+            Noisegate.config.tabs += ChatTab(name = "Spam", pattern = "spam", window = WindowPlacement(0.5, 0.3, 120, 6))
+            Noisegate.config.layoutLocked = false
+            Noisegate.saveAndApply()
+        }
+        context.setScreen { ChatScreen("", false) }
+        context.waitTicks(3)
+
+        fun window() = context.fromClient { client ->
+            Noisegate.config.tabs[0].window!!.areaOn(client.gui.screen()!!.width, client.gui.screen()!!.height)
+        }
+        fun dragTitle() {
+            val title = context.fromClient { ChatWindows.handlesOf(Noisegate.config.tabs[0].window!!, false).title }
+            val scale = context.fromClient { it.window.guiScale.toDouble() }
+            context.input.setCursorPos((title.x + 10) * scale, (title.y + 5) * scale)
+            context.waitTick()
+            context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTick()
+            context.input.moveCursor(-40 * scale, 20 * scale)
+            context.waitTicks(2)
+            context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTicks(2)
+        }
+
+        val before = window()
+        context.takeScreenshot("unlocked")
+        dragTitle()
+        val moved = window()
+        check(moved.x < before.x && moved.y > before.y) { "Window did not follow the mouse: $before -> $moved" }
+
+        // The lock sits in the bottom right corner.
+        val width = context.fromClient { it.gui.screen()!!.width }
+        val height = context.fromClient { it.gui.screen()!!.height }
+        clickAt(context, width - 12.0, height - 24.0)
+        check(context.fromClient { Noisegate.config.layoutLocked }) { "The lock button did not lock" }
+        dragTitle()
+        checkEquals(moved, window())
+
+        context.setScreen { LayoutScreen(null) }
+        context.waitTicks(2)
+        context.takeScreenshot("layout")
+        context.setScreen { SearchScreen(null) }
+        context.waitTicks(2)
+        context.takeScreenshot("search")
+        context.setScreen { null }
+
+        context.onClient {
+            Noisegate.enterServer("example.org")
+            Noisegate.useProfile(true)
+            Noisegate.config.tabs.clear()
+            Noisegate.saveAndApply()
+            Noisegate.enterServer(null)
+            checkEquals(1, Noisegate.config.tabs.size)
+            Noisegate.enterServer("example.org")
+            checkEquals(0, Noisegate.config.tabs.size)
+            Noisegate.useProfile(false)
+            checkEquals(1, Noisegate.config.tabs.size)
+            Noisegate.enterServer(null)
+            Noisegate.config.tabs.clear()
+            Noisegate.config.layoutLocked = false
             Noisegate.saveAndApply()
         }
     }

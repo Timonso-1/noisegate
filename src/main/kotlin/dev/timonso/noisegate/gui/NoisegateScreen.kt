@@ -2,6 +2,7 @@ package dev.timonso.noisegate.gui
 
 import dev.timonso.noisegate.Noisegate
 import dev.timonso.noisegate.Noisegate.text
+import dev.timonso.noisegate.config.ShareCode
 import dev.timonso.noisegate.chat.FilterLog
 import dev.timonso.noisegate.core.ChatTab
 import dev.timonso.noisegate.core.Counters
@@ -28,6 +29,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     private var maxScroll = 0
     private var showsToday = true
     private var confirmsReset = false
+    private var importResult: Component? = null
 
     private val config get() = Noisegate.config
     private val isWide: Boolean get() = panelWidth >= 380
@@ -71,7 +73,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         }
 
         add(
-            NavigationButton(x, bottom - 47, itemWidth, Component.literal("GitHub"), Icon.LINK, isWide) {
+            NavigationButton(x, bottom - 47, itemWidth, text("author"), Icon.LINK, isWide) {
                 ConfirmLinkScreen.confirmLinkNow(this, GITHUB, true)
             },
         )
@@ -362,7 +364,9 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     // Options
 
     /** A row of the page. [addControl] gets the y position of the row and adds a switch or something similar. */
-    private class Option(val key: String, val icon: Icon, val isOn: Boolean = true, val addControl: (y: Int) -> Unit)
+    private class Option(
+        val key: String, val icon: Icon, val isOn: Boolean = true, val info: Component? = null, val addControl: (y: Int) -> Unit,
+    )
 
     private fun switchOption(key: String, icon: Icon, isOn: Boolean, toggle: NoisegateConfig.() -> Unit) = Option(key, icon, isOn) { y ->
         add(ToggleButton(right - ToggleButton.WIDTH - 5, y + 8, text("options.$key"), { isOn }) { change(toggle) })
@@ -371,6 +375,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     private fun buildOptions() {
         describe("page.options.info", contentWidth)
         val options = buildList<Option> {
+            add(profileOption())
             add(switchOption("tabs", Icon.TABS, config.showTabs) { showTabs = !showTabs })
             add(switchOption("long_history", Icon.LOG, config.longHistory) { longHistory = !longHistory })
             add(switchOption("merge", Icon.MERGE, config.mergeRepeats) { mergeRepeats = !mergeRepeats })
@@ -381,12 +386,53 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
                 add(switchOption("timestamp_seconds", Icon.TIMER, config.timestampSeconds) { timestampSeconds = !timestampSeconds })
                 add(Option("timestamp_color", Icon.COLOR, addControl = ::addTimestampColor))
             }
+            add(shareOption("export", Icon.COPY, null, ::exportSettings))
+            add(shareOption("import", Icon.ADD, importResult, ::importSettings))
         }
         forEachVisible(options) { _, option, y ->
-            val info = if (option.key == "timestamp_color") "" else text("options.${option.key}.info").string
+            val info = if (option.key == "timestamp_color") "" else (option.info ?: text("options.${option.key}.info")).string
             drawRow(y, option.icon, { if (option.isOn) Theme.ACCENT else Theme.TEXT_MUTED }, text("options.${option.key}").string, info, 50)
             option.addControl(y)
         }
+    }
+
+    /** Settings of their own for the server the player is on. */
+    private fun profileOption(): Option {
+        val server = Noisegate.server
+        val active = Noisegate.hasProfile
+        val info = if (server == null) text("options.profile.no_server") else text("options.profile.info", server)
+        return Option("profile", Icon.LINK, active, info) { y ->
+            if (server != null) {
+                add(
+                    ToggleButton(right - ToggleButton.WIDTH - 5, y + 8, text("options.profile"), { active }) {
+                        Noisegate.useProfile(!active)
+                        rebuildWidgets()
+                    },
+                )
+            }
+        }
+    }
+
+    private fun shareOption(key: String, icon: Icon, info: Component?, action: () -> Unit) = Option(key, icon, info = info) { y ->
+        val label = text("options.$key.button")
+        val buttonWidth = FlatButton.widthFor(label)
+        add(FlatButton(right - buttonWidth - 5, y + 6, buttonWidth, 16, label) { action() })
+    }
+
+    private fun exportSettings() {
+        minecraft.keyboardHandler.clipboard = ShareCode.encode(config)
+    }
+
+    private fun importSettings() {
+        val shared = ShareCode.decode(minecraft.keyboardHandler.clipboard)
+        importResult = if (shared == null) {
+            text("options.import.invalid")
+        } else {
+            val added = ShareCode.addTo(config, shared)
+            Noisegate.saveAndApply()
+            text("options.import.done", added.rules, added.tabs)
+        }
+        rebuildWidgets()
     }
 
     private fun addMergeWindow(y: Int) {

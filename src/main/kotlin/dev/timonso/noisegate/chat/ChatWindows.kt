@@ -183,6 +183,9 @@ object ChatWindows {
     }
 
     private const val MILLIS_PER_TICK = 50L
+    private const val CORNER = 6
+    private const val GRIP_WIDTH = 56
+    private const val HANDLE_ALPHA = 0x90 shl 24
     private const val TEXT_OFFSET = 4
     private const val MIN_OPEN_OPACITY = 0.3
     private const val VISIBLE_MILLIS = 10_000L
@@ -234,6 +237,7 @@ object ChatWindows {
         if (!Noisegate.config.enabled) return
         val focused = Minecraft.getInstance().gui.screen() is ChatScreen
         allWindows().forEach { it.draw(graphics, focused) }
+        if (focused && isMovable()) drawHandles(graphics)
     }
 
     /** Called by ChatComponentMixin when the game looks for the text under the mouse. */
@@ -254,6 +258,49 @@ object ChatWindows {
     @JvmStatic
     fun scrollMainChat(amount: Int) {
         mainWindow?.scrollBy(amount)
+    }
+
+    /** Where a window can be grabbed: [title] moves it, [corner] changes its size. */
+    class Handles(val title: Area, val corner: Area)
+
+    /** Whether windows can be moved in the open chat. */
+    fun isMovable(): Boolean = Noisegate.config.enabled && !Noisegate.config.layoutLocked
+
+    fun handlesOf(placement: WindowPlacement, isMainChat: Boolean): Handles {
+        val screen = Minecraft.getInstance().window
+        val area = placement.areaOn(screen.guiScaledWidth, screen.guiScaledHeight)
+        val layout = WindowLayout(area, screen.guiScaledHeight, showsTitle = true, mayHang = !isMainChat)
+        // Minecraft's own chat has no title, so a small one is put above it.
+        val title = if (isMainChat && mainWindow == null) {
+            Area(area.x, area.y - WindowLayout.TITLE_HEIGHT, GRIP_WIDTH, WindowLayout.TITLE_HEIGHT)
+        } else {
+            layout.title ?: area
+        }
+        return Handles(title, Area(area.right - CORNER, area.bottom - CORNER, CORNER, CORNER))
+    }
+
+    /** Frames and corners show what can be moved. */
+    private fun drawHandles(graphics: GuiGraphicsExtractor) {
+        val screen = Minecraft.getInstance().window
+        if (mainWindow == null) {
+            val placement = defaultMainPlacement(screen.guiScaledWidth, screen.guiScaledHeight)
+            val title = handlesOf(placement, isMainChat = true).title
+            graphics.fill(title.x, title.y, title.right, title.bottom, Theme.dark(Noisegate.config.mainChatColor))
+            val font = Minecraft.getInstance().font
+            val name = font.plainSubstrByWidth(Noisegate.text("main_chat").string, title.width - 8)
+            graphics.text(font, name, title.x + 4, title.y + 2, Theme.opaque(Noisegate.config.mainChatColor), false)
+        }
+        val moved = listOfNotNull(Noisegate.config.mainChat?.let { it to Noisegate.config.mainChatColor }) +
+            Noisegate.config.tabs.filter { it.enabled }.mapNotNull { tab -> tab.window?.let { it to tab.color } }
+        for ((placement, color) in moved) {
+            val area = placement.areaOn(screen.guiScaledWidth, screen.guiScaledHeight)
+            val line = (color and 0xFFFFFF) or HANDLE_ALPHA
+            graphics.fill(area.x, area.y, area.right, area.y + 1, line)
+            graphics.fill(area.x, area.bottom - 1, area.right, area.bottom, line)
+            graphics.fill(area.x, area.y, area.x + 1, area.bottom, line)
+            graphics.fill(area.right - 1, area.y, area.right, area.bottom, line)
+            graphics.fill(area.right - CORNER, area.bottom - CORNER, area.right, area.bottom, Theme.opaque(color))
+        }
     }
 
     private fun fading(age: Long): Double = ((VISIBLE_MILLIS - age) / FADE_MILLIS).coerceIn(0.0, 1.0)

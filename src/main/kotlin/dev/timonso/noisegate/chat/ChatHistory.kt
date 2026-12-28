@@ -3,6 +3,8 @@ package dev.timonso.noisegate.chat
 import dev.timonso.noisegate.Noisegate
 import net.minecraft.client.multiplayer.chat.GuiMessageTag
 import net.minecraft.network.chat.Component
+import java.time.Duration
+import java.time.LocalTime
 
 /** A message as it is shown, together with the moment it arrived. */
 class ShownMessage(
@@ -13,6 +15,9 @@ class ShownMessage(
 ) {
     /** Milliseconds since the message arrived. */
     val age: Long get() = System.currentTimeMillis() - arrived
+
+    /** The time of day at which the message arrived. */
+    val time: LocalTime get() = LocalTime.now().minus(Duration.ofMillis(age))
 }
 
 /** The latest messages, oldest first. Fills new chat windows and the preview in the editor. */

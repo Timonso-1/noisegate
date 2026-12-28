@@ -17,6 +17,8 @@ data class NoisegateConfig(
     /** Where the main chat is, or null for the place and size that Minecraft gives it. */
     var mainChat: WindowPlacement? = null,
     var mainChatColor: Int = 0x60A5FA,
+    /** While false, windows can be moved and resized in the open chat. */
+    var layoutLocked: Boolean = false,
 ) {
     companion object {
         /** Examples to start from. They are disabled, so a fresh install changes nothing. */
