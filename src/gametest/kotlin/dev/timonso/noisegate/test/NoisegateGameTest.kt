@@ -19,7 +19,10 @@ import dev.timonso.noisegate.core.WindowPlacement
 import dev.timonso.noisegate.gui.LayoutScreen
 import dev.timonso.noisegate.gui.NoisegateScreen
 import dev.timonso.noisegate.gui.SearchScreen
+import dev.timonso.noisegate.gui.ShareScreen
+import dev.timonso.noisegate.config.ShareCode
 import dev.timonso.noisegate.gui.PatternListScreen
+import dev.timonso.noisegate.gui.ProfilesScreen
 import dev.timonso.noisegate.gui.RuleEditorScreen
 import dev.timonso.noisegate.gui.TabEditorScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -374,6 +377,10 @@ class NoisegateGameTest : FabricClientGameTest {
             Noisegate.config.mainChat = WindowPlacement(0.0, 0.5, 200, 8)
             Noisegate.saveAndApply()
             checkEquals(150, fill())
+
+            // A repeated message takes the place of the old one without rebuilding the chat.
+            repeat(2) { client.gui.hud.chat.addServerSystemMessage(Component.literal("said twice")) }
+            checkEquals(151, FilterableChat.current().noisegateMessages().size)
         }
         context.setScreen { ChatScreen("", false) }
         context.waitTicks(2)
@@ -436,19 +443,41 @@ class NoisegateGameTest : FabricClientGameTest {
         context.setScreen { SearchScreen(null) }
         context.waitTicks(2)
         context.takeScreenshot("search")
+
+        // Export with everything chosen, then import the same again: nothing is new.
+        context.setScreen { ShareScreen(null) }
+        context.waitTicks(2)
+        capture(context, "export")
+        clickButton(context, "Copy")
+        val sharedTabs = context.fromClient { ShareCode.decode(it.keyboardHandler.clipboard)?.tabs?.size ?: 0 }
+        checkEquals(1, sharedTabs)
+        clickButton(context, "Import")
+        context.waitTicks(2)
+        capture(context, "import")
         context.setScreen { null }
 
         context.onClient {
             Noisegate.enterServer("example.org")
-            Noisegate.useProfile(true)
+            check(Noisegate.createProfile("Test")) { "The profile was not created" }
             Noisegate.config.tabs.clear()
             Noisegate.saveAndApply()
             Noisegate.enterServer(null)
+            checkEquals("Standard", Noisegate.profile)
             checkEquals(1, Noisegate.config.tabs.size)
             Noisegate.enterServer("example.org")
+            checkEquals("Test", Noisegate.profile)
             checkEquals(0, Noisegate.config.tabs.size)
-            Noisegate.useProfile(false)
-            checkEquals(1, Noisegate.config.tabs.size)
+        }
+        context.setScreen { ProfilesScreen(null) }
+        context.waitTicks(2)
+        capture(context, "profiles")
+        clickButton(context, "Take")
+        context.waitTicks(2)
+        capture(context, "take-over")
+        context.setScreen { null }
+        context.onClient {
+            Noisegate.deleteProfile("Test")
+            checkEquals("Standard", Noisegate.profile)
             Noisegate.enterServer(null)
             Noisegate.config.tabs.clear()
             Noisegate.config.layoutLocked = false

@@ -90,6 +90,7 @@ class TabEditorScreen(
     }
 
     override fun drawAboveWidgets(graphics: GuiGraphicsExtractor) {
+        super.drawAboveWidgets(graphics)
         val color = if (isPatternValid()) Theme.ACCENT else Theme.DANGER
         graphics.text(font, font.plainSubstrByWidth(result, fieldWidth), fieldLeft, resultY, color, false)
         graphics.text(font, font.plainSubstrByWidth(example, fieldWidth), fieldLeft, resultY + 11, Theme.TEXT_MUTED, false)

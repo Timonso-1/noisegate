@@ -21,9 +21,11 @@ object ShareCode {
     private const val MAX_BYTES = 1 shl 20
     private val gson = Gson()
 
-    fun encode(config: NoisegateConfig): String {
+    fun encode(config: NoisegateConfig): String = encode(config.rules, config.tabs)
+
+    fun encode(rules: List<FilterRule>, tabs: List<ChatTab>): String {
         val bytes = ByteArrayOutputStream()
-        GZIPOutputStream(bytes).use { it.write(gson.toJson(Shared(config.rules, config.tabs)).toByteArray()) }
+        GZIPOutputStream(bytes).use { it.write(gson.toJson(Shared(rules, tabs)).toByteArray()) }
         return PREFIX + Base64.getEncoder().encodeToString(bytes.toByteArray())
     }
 
@@ -43,14 +45,18 @@ object ShareCode {
         }
     }
 
+    /** Whether [rule] is not there yet. Switched on or off does not make a difference. */
+    fun isNew(config: NoisegateConfig, rule: FilterRule): Boolean =
+        config.rules.none { it.copy(enabled = true) == rule.copy(enabled = true) }
+
+    /** Whether [tab] is not there yet, wherever its window may be. */
+    fun isNew(config: NoisegateConfig, tab: ChatTab): Boolean =
+        config.tabs.none { it.copy(enabled = true, window = null) == tab.copy(enabled = true, window = null) }
+
     /** Adds what is not there yet. Nothing is replaced or removed. */
     fun addTo(config: NoisegateConfig, shared: Shared): Added {
-        val rules = shared.rules.filter { new ->
-            config.rules.none { it.copy(enabled = true) == new.copy(enabled = true) }
-        }
-        val tabs = shared.tabs.filter { new ->
-            config.tabs.none { it.copy(enabled = true, window = null) == new.copy(enabled = true, window = null) }
-        }
+        val rules = shared.rules.filter { isNew(config, it) }
+        val tabs = shared.tabs.filter { isNew(config, it) }
         config.rules.addAll(rules)
         config.tabs.addAll(tabs)
         return Added(rules.size, tabs.size)

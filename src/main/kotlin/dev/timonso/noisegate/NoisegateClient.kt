@@ -7,6 +7,7 @@ import dev.timonso.noisegate.chat.ChatWindows
 import dev.timonso.noisegate.chat.MessagePipeline
 import dev.timonso.noisegate.gui.ChatTabBar
 import dev.timonso.noisegate.gui.ChatWindowDrag
+import dev.timonso.noisegate.gui.CopyNoticeLayer
 import dev.timonso.noisegate.gui.MessageMenu
 import dev.timonso.noisegate.gui.NoisegateScreen
 import net.fabricmc.api.ClientModInitializer
@@ -19,6 +20,7 @@ import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents
+import net.fabricmc.fabric.api.client.screen.v1.Screens
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ChatScreen
@@ -39,6 +41,7 @@ object NoisegateClient : ClientModInitializer {
         ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
             if (screen is ChatScreen) {
                 ChatTabBar.addTo(screen)
+                Screens.getWidgets(screen).add(CopyNoticeLayer())
                 val menu = MessageMenu(screen)
                 ScreenMouseEvents.allowMouseClick(screen).register { _, event ->
                     menu.allowClick(event.x(), event.y(), event.button())

@@ -108,6 +108,7 @@ class RuleEditorScreen(
     }
 
     override fun drawAboveWidgets(graphics: GuiGraphicsExtractor) {
+        super.drawAboveWidgets(graphics)
         graphics.text(font, font.plainSubstrByWidth(result, fieldWidth), fieldLeft, resultY, resultColor, false)
     }
 }

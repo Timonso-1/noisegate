@@ -8,7 +8,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.CommonComponents
-import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
 import java.time.format.DateTimeFormatter
 
@@ -19,10 +18,10 @@ class SearchScreen(parent: Screen?) : PanelScreen(text("search.title"), parent) 
 
     private var query = ""
     private var scroll = 0
-    private var copied = false
 
-    private var lines = emptyList<Line>()
-    private var found = 0
+    private var matches = emptyList<ShownMessage>()
+    private val lines = ArrayList<Line>()
+    private var wrapped = 0
 
     private val listTop: Int get() = top + HEADER_HEIGHT + 28
     private val rows: Int get() = ((bottom - 30 - listTop) / ROW).coerceAtLeast(1)
@@ -32,7 +31,6 @@ class SearchScreen(parent: Screen?) : PanelScreen(text("search.title"), parent) 
         val box = addInput(left, top + HEADER_HEIGHT + 4, contentWidth, 18, title, query, text("search.hint")) {
             query = it
             scroll = 0
-            copied = false
             search()
         }
         setFocused(box)
@@ -43,23 +41,35 @@ class SearchScreen(parent: Screen?) : PanelScreen(text("search.title"), parent) 
 
     /** Newest messages first. */
     private fun search() {
-        val matches = ChatHistory.messages.asReversed().filter { query.isBlank() || ChatSearch.matches(it.info.text, query.trim()) }
-        found = matches.size
-        lines = matches.flatMap { message ->
-            font.split(message.content, contentWidth - TIME_WIDTH).mapIndexed { index, part -> Line(message, part, index == 0) }
+        matches = ChatHistory.messages.asReversed().filter { query.isBlank() || ChatSearch.matches(it.info.text, query.trim()) }
+        lines.clear()
+        wrapped = 0
+    }
+
+    /** Wraps further messages until there are [needed] lines. A long history is not wrapped as a whole. */
+    private fun wrapUpTo(needed: Int) {
+        while (lines.size < needed && wrapped < matches.size) {
+            val message = matches[wrapped++]
+            font.split(message.content, contentWidth - TIME_WIDTH).forEachIndexed { index, part ->
+                lines.add(Line(message, part, index == 0))
+            }
         }
     }
 
+    private fun scrollTo(target: Int) {
+        wrapUpTo(target + rows)
+        scroll = target.coerceIn(0, (lines.size - rows).coerceAtLeast(0))
+    }
+
     private fun drawResults(graphics: GuiGraphicsExtractor) {
-        scroll = scroll.coerceIn(0, (lines.size - rows).coerceAtLeast(0))
+        scrollTo(scroll)
         for (index in scroll until minOf(scroll + rows, lines.size)) {
             val line = lines[index]
             val y = listTop + (index - scroll) * ROW
             if (line.isFirst) graphics.text(font, TIME.format(line.message.time), left, y, Theme.TEXT_MUTED, false)
             graphics.text(font, line.text, left + TIME_WIDTH, y, Theme.TEXT, false)
         }
-        val status: Component = if (copied) text("search.copied") else text("search.found", found)
-        graphics.text(font, status, left, bottom - 20, Theme.TEXT_MUTED, false)
+        graphics.text(font, text("search.found", matches.size), left, bottom - 20, Theme.TEXT_MUTED, false)
     }
 
     /** The message in the line at [y], or null. */
@@ -72,13 +82,12 @@ class SearchScreen(parent: Screen?) : PanelScreen(text("search.title"), parent) 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
         if (super.mouseClicked(event, doubleClick)) return true
         val message = messageAt(event.x(), event.y()) ?: return false
-        minecraft.keyboardHandler.clipboard = message.info.text
-        copied = true
+        CopyNotice.copy(message.info.text, event.x().toInt(), event.y().toInt())
         return true
     }
 
     override fun mouseScrolled(x: Double, y: Double, scrollX: Double, scrollY: Double): Boolean {
-        scroll = (scroll - scrollY.toInt() * 3).coerceIn(0, (lines.size - rows).coerceAtLeast(0))
+        scrollTo(scroll - scrollY.toInt() * 3)
         return true
     }
 

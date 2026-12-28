@@ -73,12 +73,8 @@ object MessagePipeline {
         val count = repeats.register(text, Noisegate.config.mergeWindowSeconds)
         if (count > 1) {
             ChatHistory.removeLatest(text)
-            val messages = chat.noisegateMessages()
-            val previous = messages.indexOfFirst { MessageInfo.of(it.content()).text == text }
-            if (previous >= 0) {
-                messages.removeAt(previous)
-                chat.noisegateRefresh()
-            }
+            val previous = chat.noisegateMessages().indexOfFirst { MessageInfo.of(it.content()).text == text }
+            if (previous >= 0) chat.noisegateRemove(previous)
         }
         return count
     }
