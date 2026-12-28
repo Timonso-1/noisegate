@@ -25,7 +25,7 @@
 - **Long history**: 16384 lines instead of 100 (off by default)
 - **Search** through the messages of the session
 - **Lock** in the open chat: unlocked windows are moved and resized right there
-- **Profiles**: switch between your own sets of rules and windows, take things over from one into another; every server remembers your choice, "Standard" applies everywhere else
+- **Profiles**: switch between your own sets of rules and windows, choose what a new profile starts with and which rules, windows and settings you take over from another one; every server remembers your choice, "Standard" applies everywhere else
 - **Export and import**: choose rules and tabs, share them as a code, see what is new before importing
 - **Right click** on a message to copy it (with a short confirmation), make a rule from it or hide the player
 - **Evasion check** that also finds spellings such as `b4d`, `b.a.d` or `bäd`
