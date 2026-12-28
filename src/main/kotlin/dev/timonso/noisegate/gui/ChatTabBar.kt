@@ -4,7 +4,9 @@ import dev.timonso.noisegate.Noisegate
 import dev.timonso.noisegate.chat.ChatTabs
 import net.fabricmc.fabric.api.client.screen.v1.Screens
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.ComponentPath
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.navigation.FocusNavigationEvent
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
@@ -36,12 +38,14 @@ object ChatTabBar {
         addShortcut(Icon.OPTIONS, "title") { NoisegateScreen(null) }
     }
 
-    /** Never takes the focus, otherwise typing would stop working after a click. */
+    /** Never takes the focus, neither by a click nor by the arrow keys. Otherwise typing and Enter would stop working. */
     private open class ChatButton(
         x: Int, y: Int, width: Int, height: Int, label: Component, isOn: () -> Boolean, icon: Icon? = null,
         onColor: Int = Theme.ACCENT, onClick: () -> Unit,
     ) : FlatButton(x, y, width, height, label, icon, isOn = isOn, showLabel = icon == null, onColor = onColor, onClick = onClick) {
         override fun shouldTakeFocusAfterInteraction(): Boolean = false
+
+        override fun nextFocusPath(event: FocusNavigationEvent): ComponentPath? = null
     }
 
     private class TabButton(
