@@ -14,8 +14,8 @@ import java.util.zip.GZIPOutputStream
 object ShareCode {
     class Shared(var rules: List<FilterRule> = emptyList(), var tabs: List<ChatTab> = emptyList())
 
-    /** How much of a code was new. */
-    data class Added(val rules: Int, val tabs: Int)
+    /** How much was new, and how much took the place of something else. */
+    data class Added(val rules: Int, val tabs: Int, val replaced: Int = 0)
 
     private const val PREFIX = "NG1:"
     private const val MAX_BYTES = 1 shl 20
@@ -53,12 +53,46 @@ object ShareCode {
     fun isNew(config: NoisegateConfig, tab: ChatTab): Boolean =
         config.tabs.none { it.copy(enabled = true, window = null) == tab.copy(enabled = true, window = null) }
 
-    /** Adds what is not there yet. Nothing is replaced or removed. */
+    /** Where in [config] there is something of the same name as [rule] that differs from it, or -1. */
+    fun indexToReplace(config: NoisegateConfig, rule: FilterRule): Int =
+        if (!isNew(config, rule)) -1 else config.rules.indexOfFirst { it.label.equals(rule.label, ignoreCase = true) }
+
+    fun indexToReplace(config: NoisegateConfig, tab: ChatTab): Int =
+        if (!isNew(config, tab)) -1 else config.tabs.indexOfFirst { it.name.equals(tab.name, ignoreCase = true) }
+
+    /**
+     * Adds what is not there yet. A rule or tab takes the place of one with the same name,
+     * everything else stays as it is.
+     */
     fun addTo(config: NoisegateConfig, shared: Shared): Added {
-        val rules = shared.rules.filter { isNew(config, it) }
-        val tabs = shared.tabs.filter { isNew(config, it) }
-        config.rules.addAll(rules)
-        config.tabs.addAll(tabs)
-        return Added(rules.size, tabs.size)
+        var replaced = 0
+        var rules = 0
+        var tabs = 0
+        // What was put in just now is not replaced again by the next one of the same name.
+        val newRules = mutableSetOf<Int>()
+        val newTabs = mutableSetOf<Int>()
+        for (rule in shared.rules.filter { isNew(config, it) }) {
+            val index = indexToReplace(config, rule)
+            if (index >= 0 && newRules.add(index)) {
+                config.rules[index] = rule
+                replaced++
+            } else {
+                newRules.add(config.rules.size)
+                config.rules.add(rule)
+                rules++
+            }
+        }
+        for (tab in shared.tabs.filter { isNew(config, it) }) {
+            val index = indexToReplace(config, tab)
+            if (index >= 0 && newTabs.add(index)) {
+                config.tabs[index] = tab
+                replaced++
+            } else {
+                newTabs.add(config.tabs.size)
+                config.tabs.add(tab)
+                tabs++
+            }
+        }
+        return Added(rules, tabs, replaced)
     }
 }

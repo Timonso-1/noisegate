@@ -90,4 +90,30 @@ class ShareAndProfilesTest {
         assertTrue(ChatSearch.matches("<Steve> selling iron", "IRON steve"))
         assertFalse(ChatSearch.matches("<Steve> selling iron", "gold steve"))
     }
+
+    @Test
+    fun aRuleOfTheSameNameTakesThePlaceOfTheOldOne() {
+        val config = NoisegateConfig(rules = mutableListOf(FilterRule(name = "Spam", pattern = "a")), tabs = mutableListOf())
+        val changed = FilterRule(name = "spam", pattern = "b")
+        val other = FilterRule(name = "Links", pattern = "http")
+
+        assertEquals(0, ShareCode.indexToReplace(config, changed))
+        assertEquals(-1, ShareCode.indexToReplace(config, other))
+        assertEquals(ShareCode.Added(1, 0, 1), ShareCode.addTo(config, ShareCode.Shared(listOf(changed, other))))
+        assertEquals(listOf(changed, other), config.rules)
+    }
+
+    @Test
+    fun onlyTheChosenGroupOfSettingsIsCopied() {
+        val from = NoisegateConfig(timestamps = true, longHistory = true)
+        val to = NoisegateConfig()
+
+        assertEquals(
+            listOf(SettingGroup.TIMESTAMPS, SettingGroup.HISTORY),
+            SettingGroup.entries.filter { it.differs(from, to) },
+        )
+        SettingGroup.TIMESTAMPS.copy(from, to)
+        assertEquals(true, to.timestamps)
+        assertEquals(false, to.longHistory)
+    }
 }

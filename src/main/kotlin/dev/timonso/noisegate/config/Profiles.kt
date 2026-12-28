@@ -40,9 +40,12 @@ class Profiles(private val standard: Path, private val folder: Path, private val
         saveChoices()
     }
 
+    /** The name a new profile would get, or null if [name] cannot be used. */
+    fun nameFor(name: String): String? = cleanName(name)?.takeUnless(::isTaken)
+
     /** Returns the name under which the profile was created, or null if it cannot be used. */
     fun create(name: String, content: NoisegateConfig): String? {
-        val clean = cleanName(name)?.takeUnless(::isTaken) ?: return null
+        val clean = nameFor(name) ?: return null
         ConfigStore(fileFor(clean)).save(content)
         return clean
     }

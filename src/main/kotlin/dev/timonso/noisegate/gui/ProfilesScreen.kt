@@ -116,11 +116,20 @@ class ProfilesScreen(parent: Screen?) : PanelScreen(text("profiles.title"), pare
         val width = FlatButton.widthFor(label)
         val buttonX = right - DONE_WIDTH - 4 - width
         val button = FlatButton(buttonX, y, width, 16, label, style = ButtonStyle.PRIMARY) {
-            val done = if (old == null) Noisegate.createProfile(draft) else Noisegate.renameProfile(old, draft)
-            isNameUnusable = !done
-            if (done) {
-                draft = ""
-                renaming = null
+            if (old == null) {
+                // What the new profile starts with is chosen on the next screen.
+                val name = Noisegate.newProfileName(draft)
+                isNameUnusable = name == null
+                if (name != null) {
+                    minecraft.gui.setScreen(ShareScreen(this, create = name, onCreated = { draft = "" }))
+                    return@FlatButton
+                }
+            } else {
+                isNameUnusable = !Noisegate.renameProfile(old, draft)
+                if (!isNameUnusable) {
+                    draft = ""
+                    renaming = null
+                }
             }
             rebuildWidgets()
         }

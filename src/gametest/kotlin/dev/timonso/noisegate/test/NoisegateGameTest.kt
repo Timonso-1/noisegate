@@ -474,6 +474,14 @@ class NoisegateGameTest : FabricClientGameTest {
         clickButton(context, "Take")
         context.waitTicks(2)
         capture(context, "take-over")
+        context.setScreen { ShareScreen(null, create = "Chosen") }
+        context.waitTicks(2)
+        capture(context, "new-profile")
+        clickButton(context, "Create")
+        context.onClient {
+            checkEquals("Chosen", Noisegate.profile)
+            Noisegate.deleteProfile("Chosen")
+        }
         context.setScreen { null }
         context.onClient {
             Noisegate.deleteProfile("Test")

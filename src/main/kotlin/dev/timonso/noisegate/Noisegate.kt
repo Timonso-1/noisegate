@@ -5,8 +5,10 @@ import dev.timonso.noisegate.chat.ChatWindows
 import dev.timonso.noisegate.config.ConfigStore
 import dev.timonso.noisegate.config.Profiles
 import dev.timonso.noisegate.config.StatisticsStore
+import dev.timonso.noisegate.core.ChatTab
 import dev.timonso.noisegate.core.Counters
 import dev.timonso.noisegate.core.FilterEngine
+import dev.timonso.noisegate.core.FilterRule
 import dev.timonso.noisegate.core.NoisegateConfig
 import dev.timonso.noisegate.core.Statistics
 import net.fabricmc.loader.api.FabricLoader
@@ -73,9 +75,20 @@ object Noisegate {
         reload()
     }
 
-    /** Creates a copy of the current settings and switches to it. False if the name cannot be used. */
-    fun createProfile(name: String): Boolean {
-        val created = profiles.create(name, config) ?: return false
+    /** The name a new profile would get, or null if [name] cannot be used. */
+    fun newProfileName(name: String): String? = profiles.nameFor(name)
+
+    /**
+     * Creates a profile with the current settings and the given rules and tabs, and switches to it.
+     * False if the name cannot be used.
+     */
+    fun createProfile(
+        name: String,
+        rules: List<FilterRule> = config.rules,
+        tabs: List<ChatTab> = config.tabs,
+    ): Boolean {
+        val content = config.copy(rules = rules.toMutableList(), tabs = tabs.toMutableList())
+        val created = profiles.create(name, content) ?: return false
         useProfile(created)
         return true
     }
