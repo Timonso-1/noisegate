@@ -14,9 +14,11 @@ object OwnActivity {
      */
     fun isMention(text: String, name: String): Boolean {
         if (name.isEmpty()) return false
-        val sender = SENDER_END.find(text) ?: return false
+        // Some servers put ">>" in front of the whole line, such as ">> TEAM | Steve >> hi".
+        val message = text.trimStart().removePrefix(">>")
+        val sender = SENDER_END.find(message) ?: return false
         val word = Regex("(?<![A-Za-z0-9_])${Regex.escape(name)}(?![A-Za-z0-9_])", RegexOption.IGNORE_CASE)
-        return word.containsMatchIn(text.substring(sender.range.last + 1))
+        return word.containsMatchIn(message.substring(sender.range.last + 1))
     }
 
     /** Whether a command without its slash sends a private message. */
