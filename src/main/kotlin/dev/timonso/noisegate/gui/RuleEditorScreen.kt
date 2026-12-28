@@ -7,6 +7,7 @@ import dev.timonso.noisegate.core.FilterRule
 import dev.timonso.noisegate.core.MatchMode
 import dev.timonso.noisegate.core.MessageScope
 import dev.timonso.noisegate.core.PatternMatcher
+import dev.timonso.noisegate.core.PatternSet
 import dev.timonso.noisegate.core.RuleAction
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
@@ -15,17 +16,20 @@ import net.minecraft.client.gui.screens.Screen
 class RuleEditorScreen(
     parent: Screen,
     private val rule: FilterRule,
+    message: String,
     private val onSave: (FilterRule) -> Unit,
 ) : EditorScreen(text("editor.rule"), Icon.RULES, parent) {
 
-    private var testMessage = ""
+    constructor(parent: Screen, rule: FilterRule, onSave: (FilterRule) -> Unit) : this(parent, rule, "", onSave)
+
+    private var testMessage = message.replace('\n', ' ')
     private var resultY = 0
     private var result = ""
     private var resultColor = Theme.TEXT_MUTED
 
     override fun buildForm() {
         addInput(fieldLeft, nextRow("editor.name"), fieldWidth, fieldHeight, text("editor.name"), rule.name) { rule.name = it }
-        addInput(fieldLeft, nextRow("editor.pattern"), fieldWidth, fieldHeight, text("editor.pattern"), rule.pattern, exampleFor(rule.mode)) {
+        addPatternRow(rule.pattern, exampleFor(rule.mode), { rule.patterns }, rule::replacePatterns, ::isValidPattern) {
             rule.pattern = it
             updateResult()
         }
@@ -83,9 +87,9 @@ class RuleEditorScreen(
             resultColor = color
         }
         when {
-            rule.pattern.isNotBlank() && !canSave() -> show(text("rules.invalid").string, Theme.DANGER)
+            rule.patterns.isNotEmpty() && !canSave() -> show(text("rules.invalid").string, Theme.DANGER)
             // Without anything to test, the line explains the selected way of matching.
-            rule.pattern.isBlank() || testMessage.isEmpty() ->
+            rule.patterns.isEmpty() || testMessage.isEmpty() ->
                 show(text("mode.${rule.mode.name.lowercase()}.info").string, Theme.TEXT_MUTED)
             verdict.hidden -> show(text("editor.result.hidden").string, Theme.ACCENT)
             verdict.edits.isNotEmpty() -> show("→ " + verdict.applyTo(testMessage), Theme.ACCENT)
@@ -93,10 +97,15 @@ class RuleEditorScreen(
         }
     }
 
-    override fun canSave(): Boolean =
-        PatternMatcher.compile(rule.pattern, rule.mode, playerName = Noisegate.playerName) != null
+    private fun isValidPattern(pattern: String): Boolean =
+        PatternMatcher.compile(pattern, rule.mode, playerName = Noisegate.playerName) != null
 
-    override fun save() = onSave(rule)
+    override fun canSave(): Boolean = PatternSet(rule.patterns, rule.mode, playerName = Noisegate.playerName).isValid
+
+    override fun save() {
+        rule.replacePatterns(rule.patterns)
+        onSave(rule)
+    }
 
     override fun drawAboveWidgets(graphics: GuiGraphicsExtractor) {
         graphics.text(font, font.plainSubstrByWidth(result, fieldWidth), fieldLeft, resultY, resultColor, false)

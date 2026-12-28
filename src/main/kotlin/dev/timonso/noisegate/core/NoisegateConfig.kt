@@ -7,6 +7,8 @@ data class NoisegateConfig(
     var timestampTwelveHours: Boolean = false,
     var timestampSeconds: Boolean = false,
     var timestampColor: Int = 0x555555,
+    /** Keeps 2000 lines instead of the 100 of Minecraft. */
+    var longHistory: Boolean = false,
     var mergeRepeats: Boolean = true,
     /** Repeats are only merged when they arrive within this many seconds. */
     var mergeWindowSeconds: Int = 60,
@@ -15,6 +17,8 @@ data class NoisegateConfig(
     /** Where the main chat is, or null for the place and size that Minecraft gives it. */
     var mainChat: WindowPlacement? = null,
     var mainChatColor: Int = 0x60A5FA,
+    /** While false, windows can be moved and resized in the open chat. */
+    var layoutLocked: Boolean = false,
 ) {
     companion object {
         /** Examples to start from. They are disabled, so a fresh install changes nothing. */

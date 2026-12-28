@@ -2,6 +2,7 @@ package dev.timonso.noisegate.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.timonso.noisegate.Noisegate
+import dev.timonso.noisegate.chat.ChatActions
 import dev.timonso.noisegate.chat.ChatHistory
 import dev.timonso.noisegate.chat.ChatTabs
 import dev.timonso.noisegate.chat.ChatWindows
@@ -17,6 +18,8 @@ import dev.timonso.noisegate.core.RuleAction
 import dev.timonso.noisegate.core.WindowPlacement
 import dev.timonso.noisegate.gui.LayoutScreen
 import dev.timonso.noisegate.gui.NoisegateScreen
+import dev.timonso.noisegate.gui.SearchScreen
+import dev.timonso.noisegate.gui.PatternListScreen
 import dev.timonso.noisegate.gui.RuleEditorScreen
 import dev.timonso.noisegate.gui.TabEditorScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -53,6 +56,9 @@ class NoisegateGameTest : FabricClientGameTest {
             checkWindows(context)
             checkTimestamps(context)
             checkPlayerHeads(context)
+            checkMessageMenu(context)
+            checkLongHistory(context)
+            checkDragAndScreens(context)
         }
     }
 
@@ -122,7 +128,7 @@ class NoisegateGameTest : FabricClientGameTest {
             capture(context, page.lowercase())
         }
 
-        clickButton(context, "GitHub")
+        clickButton(context, "by")
         context.waitForScreen(ConfirmLinkScreen::class.java)
 
         context.setScreen { RuleEditorScreen(NoisegateScreen(null), FilterRule()) {} }
@@ -305,6 +311,151 @@ class NoisegateGameTest : FabricClientGameTest {
         checkEquals(true, changed.siblings.first().style.font is FontDescription.PlayerSprite)
     }
 
+    /** A right click on the newest message of Minecraft's own chat, and hiding a player. */
+    private fun checkMessageMenu(context: ClientGameTestContext) {
+        context.onClient { client ->
+            Noisegate.config.mainChat = null
+            Noisegate.config.tabs.clear()
+            Noisegate.saveAndApply()
+            client.gui.hud.chat.clearMessages(true)
+            client.gui.hud.chat.addPlayerMessage(Component.literal("<Alex> an older message"), null, null)
+            client.gui.hud.chat.addServerSystemMessage(Component.literal("copy this line"))
+        }
+        context.setScreen { ChatScreen("", false) }
+        context.waitTicks(3)
+        val height = context.fromClient { it.gui.screen()!!.height }
+        clickAt(context, 30.0, height - 44.0, InputConstants.MOUSE_BUTTON_RIGHT)
+        context.takeScreenshot("menu")
+        clickButton(context, "Copy")
+        checkEquals("copy this line", context.fromClient { it.keyboardHandler.clipboard })
+
+        context.onClient { client ->
+            ChatActions.hidePlayer("Alex")
+            checkEquals(1, FilterableChat.current().noisegateMessages().size)
+            client.gui.hud.chat.addPlayerMessage(Component.literal("<Alex> a new message"), null, null)
+            checkEquals(1, FilterableChat.current().noisegateMessages().size)
+        }
+
+        // The title of the moved main chat names the selected tab.
+        context.onClient { client ->
+            Noisegate.config.mainChat = WindowPlacement(0.0, 0.5, 200, 8)
+            Noisegate.config.tabs += ChatTab(name = "Spam", pattern = "spam", morePatterns = listOf("gg"))
+            Noisegate.saveAndApply()
+            checkEquals("Chat", ChatWindows.mainTitle.orEmpty())
+            ChatTabs.select(1)
+            checkEquals("Spam", ChatWindows.mainTitle.orEmpty())
+        }
+        context.setScreen { ChatScreen("", false) }
+        context.waitTicks(2)
+        context.takeScreenshot("tab-title")
+
+        context.setScreen {
+            PatternListScreen(NoisegateScreen(null), listOf("gg", "("), Component.literal("gg"), { it != "(" }) {}
+        }
+        context.waitTicks(2)
+        capture(context, "patterns")
+        context.setScreen { null }
+    }
+
+    private fun checkLongHistory(context: ClientGameTestContext) {
+        context.onClient { client ->
+            val chat = client.gui.hud.chat
+            fun fill(): Int {
+                chat.clearMessages(true)
+                repeat(150) { chat.addServerSystemMessage(Component.literal("line number $it")) }
+                return FilterableChat.current().noisegateMessages().size
+            }
+            Noisegate.config.tabs.clear()
+            Noisegate.saveAndApply()
+            checkEquals(100, fill())
+
+            // The moved main chat can be scrolled all the way back.
+            Noisegate.config.longHistory = true
+            Noisegate.config.mainChat = WindowPlacement(0.0, 0.5, 200, 8)
+            Noisegate.saveAndApply()
+            checkEquals(150, fill())
+        }
+        context.setScreen { ChatScreen("", false) }
+        context.waitTicks(2)
+        context.onClient { ChatWindows.scrollMainChat(1000) }
+        context.waitTicks(2)
+        context.takeScreenshot("long-history")
+        context.setScreen { null }
+        context.onClient { client ->
+            client.gui.hud.chat.clearMessages(true)
+            Noisegate.config.longHistory = false
+            Noisegate.config.mainChat = null
+            Noisegate.saveAndApply()
+        }
+    }
+
+    /** Grabbing a window in the open chat, the lock, the search and a server profile. */
+    private fun checkDragAndScreens(context: ClientGameTestContext) {
+        context.onClient {
+            Noisegate.config.tabs.clear()
+            Noisegate.config.tabs += ChatTab(name = "Spam", pattern = "spam", window = WindowPlacement(0.5, 0.3, 120, 6))
+            Noisegate.config.layoutLocked = false
+            Noisegate.saveAndApply()
+        }
+        context.setScreen { ChatScreen("", false) }
+        context.waitTicks(3)
+
+        fun window() = context.fromClient { client ->
+            Noisegate.config.tabs[0].window!!.areaOn(client.gui.screen()!!.width, client.gui.screen()!!.height)
+        }
+        fun dragTitle() {
+            val title = context.fromClient { ChatWindows.handlesOf(Noisegate.config.tabs[0].window!!, false).title }
+            val scale = context.fromClient { it.window.guiScale.toDouble() }
+            context.input.setCursorPos((title.x + 10) * scale, (title.y + 5) * scale)
+            context.waitTick()
+            context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTick()
+            context.input.moveCursor(-40 * scale, 20 * scale)
+            context.waitTicks(2)
+            context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTicks(2)
+        }
+
+        val before = window()
+        context.takeScreenshot("unlocked")
+        dragTitle()
+        val moved = window()
+        check(moved.x < before.x && moved.y > before.y) { "Window did not follow the mouse: $before -> $moved" }
+
+        // The lock sits in the bottom right corner.
+        val width = context.fromClient { it.gui.screen()!!.width }
+        val height = context.fromClient { it.gui.screen()!!.height }
+        clickAt(context, width - 12.0, height - 24.0)
+        check(context.fromClient { Noisegate.config.layoutLocked }) { "The lock button did not lock" }
+        dragTitle()
+        checkEquals(moved, window())
+
+        context.setScreen { LayoutScreen(null) }
+        context.waitTicks(2)
+        context.takeScreenshot("layout")
+        context.setScreen { SearchScreen(null) }
+        context.waitTicks(2)
+        context.takeScreenshot("search")
+        context.setScreen { null }
+
+        context.onClient {
+            Noisegate.enterServer("example.org")
+            Noisegate.useProfile(true)
+            Noisegate.config.tabs.clear()
+            Noisegate.saveAndApply()
+            Noisegate.enterServer(null)
+            checkEquals(1, Noisegate.config.tabs.size)
+            Noisegate.enterServer("example.org")
+            checkEquals(0, Noisegate.config.tabs.size)
+            Noisegate.useProfile(false)
+            checkEquals(1, Noisegate.config.tabs.size)
+            Noisegate.enterServer(null)
+            Noisegate.config.tabs.clear()
+            Noisegate.config.layoutLocked = false
+            Noisegate.saveAndApply()
+        }
+    }
+
     /** Takes a screenshot and makes sure that no buttons overlap or leave the window. */
     private fun capture(context: ClientGameTestContext, name: String) {
         context.takeScreenshot(name)
@@ -336,11 +487,11 @@ class NoisegateGameTest : FabricClientGameTest {
     }
 
     /** Clicks at a position in GUI pixels. */
-    private fun clickAt(context: ClientGameTestContext, x: Double, y: Double) {
+    private fun clickAt(context: ClientGameTestContext, x: Double, y: Double, button: Int = InputConstants.MOUSE_BUTTON_LEFT) {
         val scale = context.fromClient { it.window.guiScale.toDouble() }
         context.input.setCursorPos(x * scale, y * scale)
         context.waitTick()
-        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.input.pressMouse(button)
         context.waitTicks(2)
     }
 

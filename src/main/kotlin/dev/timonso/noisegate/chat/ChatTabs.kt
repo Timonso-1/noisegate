@@ -29,6 +29,9 @@ object ChatTabs {
     private val isActive: Boolean
         get() = Noisegate.config.enabled && Noisegate.config.showTabs && views.isNotEmpty()
 
+    /** The selected tab. */
+    val current: View? get() = if (isActive) views.getOrNull(selected) else null
+
     fun rebuild(tabs: List<ChatTab>, playerName: String) {
         val shown = tabs.filter { it.enabled && it.window == null }
         val mainChat = View(Noisegate.text("main_chat.tab"), ChatTab(color = Noisegate.config.mainChatColor), playerName)

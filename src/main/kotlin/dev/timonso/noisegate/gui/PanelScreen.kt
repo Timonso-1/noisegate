@@ -8,7 +8,7 @@ import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 
-/** Base for the screens of the mod: a centred panel, an optional sidebar and helpers to fill them. */
+/** Base for the screens of the mod: a centred panel and helpers to fill it. */
 abstract class PanelScreen(title: Component, protected val parent: Screen?) : VersionedScreen(title) {
     private val drawings = mutableListOf<(GuiGraphicsExtractor) -> Unit>()
 
@@ -16,9 +16,8 @@ abstract class PanelScreen(title: Component, protected val parent: Screen?) : Ve
     protected val panelWidth: Int get() = maxOf(width * 3 / 4, 460).coerceAtMost(width - 12)
     private val panelHeight: Int get() = maxOf(height * 4 / 5, 300).coerceAtMost(height - 12)
     protected val panelLeft: Int get() = (width - panelWidth) / 2
-    protected open val sidebarWidth: Int get() = 0
 
-    protected val left: Int get() = panelLeft + sidebarWidth + PADDING
+    protected val left: Int get() = panelLeft + PADDING
     protected val right: Int get() = panelLeft + panelWidth - PADDING
     protected val contentWidth: Int get() = right - left
     protected val top: Int get() = (height - panelHeight) / 2
@@ -30,6 +29,15 @@ abstract class PanelScreen(title: Component, protected val parent: Screen?) : Ve
     final override fun init() {
         drawings.clear()
         build()
+    }
+
+    /** The strip at the top of the panel, with the title if one is given. */
+    protected fun drawHeader(title: String? = null) {
+        draw {
+            it.fill(panelLeft + 1, top + 1, panelLeft + panelWidth - 1, top + HEADER_HEIGHT, Theme.HEADER)
+            it.fill(panelLeft + 1, top + HEADER_HEIGHT, panelLeft + panelWidth - 1, top + HEADER_HEIGHT + 1, Theme.BORDER)
+        }
+        if (title != null) drawText(title, left, top + 8, Theme.GOLD)
     }
 
     /** Adds something that is drawn in every frame, below the widgets. */
@@ -44,7 +52,7 @@ abstract class PanelScreen(title: Component, protected val parent: Screen?) : Ve
 
     /** An icon on a coloured tile of 20 pixels. */
     protected fun drawTile(icon: Icon, x: Int, y: Int, color: () -> Int) = draw {
-        it.fillRounded(x, y, 20, 20, Theme.faint(color()))
+        it.fillBox(x, y, 20, 20, Theme.faint(color()))
         icon.draw(it, x + 2, y + 2, color())
     }
 
@@ -89,15 +97,12 @@ abstract class PanelScreen(title: Component, protected val parent: Screen?) : Ve
         box.setValue(value)
         if (hint != null) box.setHint(hint)
         box.setResponder(onChange)
-        draw { it.fillFramed(x, y, width, height, Theme.FIELD, if (box.isFocused) Theme.ACCENT else Theme.BORDER) }
+        draw { it.fillFramed(x, y, width, height, Theme.FIELD, if (box.isFocused) Theme.TEXT else Theme.BORDER_LIGHT) }
         return addRenderableWidget(box)
     }
 
     override fun drawBelowWidgets(graphics: GuiGraphicsExtractor) {
         graphics.fillFramed(panelLeft, top, panelWidth, bottom - top, Theme.PANEL, Theme.BORDER)
-        if (sidebarWidth > 0) {
-            graphics.fill(panelLeft + 1, top + 1, panelLeft + sidebarWidth, bottom - 1, Theme.SIDEBAR)
-        }
         drawings.forEach { it(graphics) }
     }
 
@@ -107,6 +112,7 @@ abstract class PanelScreen(title: Component, protected val parent: Screen?) : Ve
 
     protected companion object {
         const val PADDING = 10
+        const val HEADER_HEIGHT = 24
         const val COLOR_FIELD_WIDTH = 58
     }
 }

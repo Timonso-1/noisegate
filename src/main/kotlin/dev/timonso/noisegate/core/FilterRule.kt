@@ -17,7 +17,20 @@ data class FilterRule(
     var replacement: String = "",
     var color: Int = DEFAULT_COLOR,
     var sound: Boolean = false,
+    /** Further patterns besides [pattern]. A message only has to match one of them. */
+    var morePatterns: List<String> = emptyList(),
 ) {
+    val patterns: List<String> get() = (listOf(pattern) + morePatterns).filter { it.isNotBlank() }
+
+    /** A rule without a name is called by its first pattern. */
+    val label: String get() = name.ifBlank { patterns.firstOrNull().orEmpty() }
+
+    fun replacePatterns(all: List<String>) {
+        val filled = all.filter { it.isNotBlank() }
+        pattern = filled.firstOrNull().orEmpty()
+        morePatterns = filled.drop(1)
+    }
+
     companion object {
         const val DEFAULT_COLOR = 0x2DD4BF
     }

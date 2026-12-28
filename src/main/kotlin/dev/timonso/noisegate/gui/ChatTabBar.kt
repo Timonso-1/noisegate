@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.ComponentPath
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.navigation.FocusNavigationEvent
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.Screen
@@ -17,10 +18,14 @@ object ChatTabBar {
     private const val DISTANCE_TO_BOTTOM = 32
 
     fun addTo(screen: ChatScreen) {
-        if (!Noisegate.config.enabled || !Noisegate.config.showTabs) return
+        if (!Noisegate.config.enabled) return
 
         val widgets = Screens.getWidgets(screen)
         val y = screen.height - DISTANCE_TO_BOTTOM
+        // The lock is on the right and also there without tabs.
+        widgets.add(LockButton(screen.width - HEIGHT - 6, y, HEIGHT + 4, HEIGHT))
+        if (!Noisegate.config.showTabs) return
+
         var x = 2
         ChatTabs.views.forEachIndexed { index, view ->
             val button = TabButton(x, y, HEIGHT, view, { ChatTabs.selected == index }) { ChatTabs.select(index) }
@@ -34,6 +39,7 @@ object ChatTabBar {
             widgets.add(button.withTooltip(Noisegate.text(tooltip)))
             x += button.width + 2
         }
+        addShortcut(Icon.SEARCH, "search.title") { SearchScreen(null) }
         addShortcut(Icon.MOVE, "layout.title") { LayoutScreen(null) }
         addShortcut(Icon.OPTIONS, "title") { NoisegateScreen(null) }
     }
@@ -46,6 +52,35 @@ object ChatTabBar {
         override fun shouldTakeFocusAfterInteraction(): Boolean = false
 
         override fun nextFocusPath(event: FocusNavigationEvent): ComponentPath? = null
+    }
+
+    /** Locks the windows in place or lets them be moved. */
+    private class LockButton(x: Int, y: Int, width: Int, height: Int) : ChatButton(
+        x, y, width, height, Noisegate.text("lock"), { Noisegate.config.layoutLocked }, Icon.LOCK,
+        onClick = {
+            Noisegate.config.layoutLocked = !Noisegate.config.layoutLocked
+            Noisegate.save()
+        },
+    ) {
+        override val currentIcon: Icon get() = if (Noisegate.config.layoutLocked) Icon.LOCK else Icon.UNLOCK
+
+        private var shownLocked: Boolean? = null
+
+        init {
+            updateTooltip()
+        }
+
+        override fun draw(graphics: GuiGraphicsExtractor) {
+            updateTooltip()
+            super.draw(graphics)
+        }
+
+        private fun updateTooltip() {
+            val locked = Noisegate.config.layoutLocked
+            if (locked == shownLocked) return
+            shownLocked = locked
+            setTooltip(Tooltip.create(Noisegate.text(if (locked) "lock.on" else "lock.off")))
+        }
     }
 
     private class TabButton(

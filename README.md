@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  Made by <a href="https://github.com/Timonso-1">Timonso</a>. If you like it, leave a star.
+</p>
+
+<p align="center">
   <a href="https://github.com/Timonso-1/noisegate/actions/workflows/ci.yml"><img src="https://github.com/Timonso-1/noisegate/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
@@ -17,6 +21,13 @@
 
 - **Rules** that hide, censor, replace or highlight messages, or always let them through
 - **Matching** by text, whole word, start, exact line or regex, for player chat, system messages or both
+- **Several patterns** per rule and window, one in each line
+- **Long history**: 2000 lines instead of 100 (off by default)
+- **Search** through the messages of the session
+- **Lock** in the open chat: unlocked windows are moved and resized right there
+- **Server profiles** with their own rules and windows
+- **Export and import** of rules and tabs as a code
+- **Right click** on a message to copy it, make a rule from it or hide the player
 - **Evasion check** that also finds spellings such as `b4d`, `b.a.d` or `bäd`
 - **Live preview** in the rule editor: type a message and see what the rule does to it
 - **Chat tabs** with their own filters, colours and a counter for unread messages

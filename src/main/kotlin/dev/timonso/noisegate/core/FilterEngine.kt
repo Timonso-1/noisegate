@@ -34,19 +34,12 @@ data class Verdict(
 /** Runs messages through a list of rules, from top to bottom. */
 class FilterEngine(rules: List<FilterRule>, playerName: String = "") {
 
-    private class ActiveRule(val rule: FilterRule, val matcher: PatternMatcher)
+    private class ActiveRule(val rule: FilterRule, val matcher: PatternSet)
 
     private val rules: List<ActiveRule> = rules
         .filter { it.enabled }
-        .mapNotNull { rule ->
-            val matcher = PatternMatcher.compile(
-                rule.pattern, rule.mode, rule.ignoreCase, rule.catchEvasion, playerName,
-            )
-            matcher?.let { ActiveRule(rule, it) }
-        }
-
-    /** A rule without a name is called by its pattern in the log and the statistics. */
-    private val FilterRule.label: String get() = name.ifBlank { pattern }
+        .map { ActiveRule(it, PatternSet(it.patterns, it.mode, it.ignoreCase, it.catchEvasion, playerName)) }
+        .filterNot { it.matcher.isEmpty }
 
     fun evaluate(text: String, fromPlayer: Boolean): Verdict {
         val edits = mutableListOf<TextEdit>()

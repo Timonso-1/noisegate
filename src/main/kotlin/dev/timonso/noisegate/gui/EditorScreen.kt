@@ -16,6 +16,25 @@ abstract class EditorScreen(title: Component, private val icon: Icon, parent: Sc
     protected val fieldLeft: Int get() = left + LABEL_WIDTH
     protected val fieldWidth: Int get() = contentWidth - LABEL_WIDTH
 
+    /**
+     * The field for the first pattern and a button that opens the list of all of them.
+     * [all] and [replaceAll] read and write the whole list, [onFirst] the first one.
+     */
+    protected fun addPatternRow(
+        first: String, example: Component, all: () -> List<String>, replaceAll: (List<String>) -> Unit,
+        isValid: (String) -> Boolean, onFirst: (String) -> Unit,
+    ) {
+        val y = nextRow("editor.pattern")
+        val count = all().size
+        val label = Component.literal(if (count > 1) "$count" else "")
+        val listWidth = if (count > 1) FlatButton.widthFor(label, hasIcon = true) else fieldHeight + 4
+        addInput(fieldLeft, y, fieldWidth - listWidth - 3, fieldHeight, text("editor.pattern"), first, example, onFirst)
+        val button = FlatButton(right - listWidth, y, listWidth, fieldHeight, label, Icon.ADD) {
+            minecraft.gui.setScreen(PatternListScreen(this, all(), example, isValid, replaceAll))
+        }
+        add(button.withTooltip(text("patterns.title")))
+    }
+
     protected open val iconColor: Int get() = Theme.ACCENT
 
     protected abstract fun buildForm()
@@ -26,8 +45,9 @@ abstract class EditorScreen(title: Component, private val icon: Icon, parent: Sc
 
     final override fun build() {
         row = 0
-        drawTile(icon, left, top + 6) { iconColor }
-        drawText(title.string, left + 27, top + 12)
+        drawHeader()
+        draw { icon.draw(it, left - 3, top + 4, iconColor) }
+        drawText(title.string, left + 17, top + 8, Theme.GOLD)
 
         val y = bottom - 24
         add(FlatButton(right - 154, y, 74, 16, CommonComponents.GUI_CANCEL) { onClose() })

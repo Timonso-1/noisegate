@@ -1,6 +1,7 @@
 package dev.timonso.noisegate.gui
 
 import dev.timonso.noisegate.compat.VersionedButton
+import dev.timonso.noisegate.core.mixColors
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Tooltip
@@ -28,11 +29,14 @@ open class FlatButton(
     private val isOn: () -> Boolean = { false },
     private val color: Int = Theme.TEXT,
     private val showLabel: Boolean = true,
-    private val onColor: Int = Theme.ACCENT,
+    private val onColor: Int = Theme.GOLD,
     onClick: () -> Unit,
 ) : VersionedButton(x, y, width, height, label, onClick) {
 
     protected val isPointedAt: Boolean get() = isHovered || isFocused
+
+    /** Buttons whose icon changes override this. */
+    protected open val currentIcon: Icon? get() = icon
 
     fun withTooltip(text: Component): FlatButton {
         setTooltip(Tooltip.create(text))
@@ -42,20 +46,30 @@ open class FlatButton(
     override fun draw(graphics: GuiGraphicsExtractor) {
         val on = isOn()
         val pointed = active && isPointedAt
-        val background = when {
-            on -> Theme.dark(onColor)
-            style == ButtonStyle.PRIMARY && active -> if (pointed) Theme.ACCENT_HOVER else Theme.ACCENT
-            pointed -> Theme.BUTTON_HOVER
-            style == ButtonStyle.QUIET -> null
-            else -> Theme.BUTTON
+        val hover = animations.towards("button:$x:$y:${message.string}", pointed.asTarget())
+        // Fill and border; quiet buttons only have them while the mouse is over them.
+        val (rest, hovered) = when {
+            on -> (Theme.CARD_HOVER to onColor).let { it to it }
+            style == ButtonStyle.PRIMARY && active ->
+                (Theme.PRIMARY to Theme.PRIMARY_BORDER) to (Theme.PRIMARY_HOVER to Theme.PRIMARY_BORDER)
+            style == ButtonStyle.QUIET ->
+                (Theme.transparent(Theme.CARD_HOVER) to Theme.transparent(Theme.BORDER_LIGHT)) to
+                    (Theme.CARD_HOVER to Theme.BORDER_LIGHT)
+            !active -> (Theme.CARD to Theme.BORDER).let { it to it }
+            else -> (Theme.BUTTON to Theme.BORDER_LIGHT) to (Theme.BUTTON_HOVER to Theme.TEXT)
         }
-        if (background != null) graphics.fillRounded(x, y, width, height, background)
+        if (style != ButtonStyle.QUIET || on || hover > 0f) {
+            graphics.fillFramed(
+                x, y, width, height,
+                mixColors(rest.first, hovered.first, hover), mixColors(rest.second, hovered.second, hover),
+            )
+        }
         drawContent(
             graphics,
             when {
                 !active -> Theme.TEXT_DISABLED
                 on -> onColor
-                style == ButtonStyle.PRIMARY -> Theme.ON_ACCENT
+                style == ButtonStyle.PRIMARY -> Theme.TEXT
                 else -> color
             },
         )
@@ -63,6 +77,7 @@ open class FlatButton(
 
     private fun drawContent(graphics: GuiGraphicsExtractor, contentColor: Int) {
         val font = Minecraft.getInstance().font
+        val icon = currentIcon
         val iconWidth = if (icon != null) ICON_WIDTH else 0
         val text = if (showLabel) font.shorten(message.string, width - iconWidth - 4) else ""
         val gap = if (icon != null && text.isNotEmpty()) 3 else 0
@@ -82,15 +97,15 @@ open class FlatButton(
     }
 }
 
-/** An entry of the sidebar. Without a label only its icon is shown. */
-class NavigationButton(
+/** One of the tabs at the top of the settings. Without a label only its icon is shown. */
+class HeaderTab(
     x: Int,
     y: Int,
     width: Int,
     label: Component,
     private val icon: Icon,
     private val showLabel: Boolean,
-    private val isSelected: () -> Boolean = { false },
+    private val isSelected: () -> Boolean,
     onClick: () -> Unit,
 ) : VersionedButton(x, y, width, HEIGHT, label, onClick) {
 
@@ -100,22 +115,24 @@ class NavigationButton(
 
     override fun draw(graphics: GuiGraphicsExtractor) {
         val selected = isSelected()
-        val color = if (selected) Theme.ACCENT else if (isHovered || isFocused) Theme.TEXT else Theme.TEXT_MUTED
-        if (selected) {
-            graphics.fillRounded(x, y, width, height, Theme.ACCENT_DARK)
-            graphics.fill(x, y + 4, x + 2, y + height - 4, Theme.ACCENT)
-        } else if (isHovered || isFocused) {
-            graphics.fillRounded(x, y, width, height, Theme.CARD)
-        }
-        icon.draw(graphics, if (showLabel) x + 4 else x + (width - Icon.SIZE) / 2, y + (height - Icon.SIZE) / 2, color)
+        val pointed = isHovered || isFocused
+        // The selected tab is a little taller and lighter.
+        val top = if (selected) y else y + 2
+        val light = animations.towards("tab:${message.string}", (selected || pointed).asTarget())
+        val fill = mixColors(Theme.opaque(Theme.PANEL), Theme.CARD_HOVER, light)
+        graphics.fillFramed(x, top, width, y + height - top, fill, if (selected) Theme.BORDER_LIGHT else Theme.BORDER)
+        val color = mixColors(Theme.TEXT_MUTED, Theme.TEXT, light)
         if (showLabel) {
             val font = Minecraft.getInstance().font
-            graphics.text(font, font.shorten(message.string, width - 26), x + 23, y + (height - 8) / 2, color, false)
+            val text = font.shorten(message.string, width - 4)
+            graphics.text(font, text, x + (width - font.width(text)) / 2, y + 6, color, false)
+        } else {
+            icon.draw(graphics, x + (width - Icon.SIZE) / 2, y + 1, color)
         }
     }
 
     companion object {
-        const val HEIGHT = 20
+        const val HEIGHT = 18
     }
 }
 
@@ -126,10 +143,18 @@ class ToggleButton(x: Int, y: Int, label: Component, private val isOn: () -> Boo
     override fun draw(graphics: GuiGraphicsExtractor) {
         val on = isOn()
         val pointed = isHovered || isFocused
-        val track = if (on) (if (pointed) Theme.ACCENT_HOVER else Theme.ACCENT) else (if (pointed) Theme.BUTTON_HOVER else Theme.BUTTON)
-        graphics.fillRounded(x, y, width, height, track)
-        val knobX = if (on) x + width - KNOB - 2 else x + 2
-        graphics.fillRounded(knobX, y + 2, KNOB, KNOB, if (on) Theme.ON_ACCENT else Theme.TEXT_MUTED)
+        val key = "switch:$x:$y:${message.string}"
+        // How far the knob has moved to the right.
+        val moved = animations.towards(key, on.asTarget())
+        val hover = animations.towards("$key:hover", pointed.asTarget())
+        val off = mixColors(Theme.BUTTON, Theme.BUTTON_HOVER, hover)
+        val switchedOn = mixColors(Theme.PRIMARY, Theme.PRIMARY_HOVER, hover)
+        graphics.fillFramed(
+            x, y, width, height,
+            mixColors(off, switchedOn, moved), mixColors(Theme.BORDER_LIGHT, Theme.PRIMARY_BORDER, moved),
+        )
+        val knobX = x + 2 + ((width - KNOB - 4) * moved + 0.5f).toInt()
+        graphics.fillBox(knobX, y + 2, KNOB, KNOB, mixColors(Theme.TEXT_MUTED, Theme.TEXT, moved))
     }
 
     companion object {
@@ -144,7 +169,7 @@ class ColorButton(x: Int, y: Int, size: Int, private val color: Int, private val
     VersionedButton(x, y, size, size, Component.literal("#%06X".format(color)), onClick) {
 
     override fun draw(graphics: GuiGraphicsExtractor) {
-        if (isOn() || isHovered || isFocused) graphics.fillRounded(x, y, width, height, Theme.TEXT)
-        graphics.fillRounded(x + 2, y + 2, width - 4, height - 4, Theme.opaque(color))
+        if (isOn() || isHovered || isFocused) graphics.fillBox(x, y, width, height, Theme.TEXT)
+        graphics.fillBox(x + 2, y + 2, width - 4, height - 4, Theme.opaque(color))
     }
 }

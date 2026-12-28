@@ -1,13 +1,16 @@
 package dev.timonso.noisegate.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.sugar.Local;
+import dev.timonso.noisegate.chat.ChatHistory;
 import dev.timonso.noisegate.chat.ChatTabs;
 import dev.timonso.noisegate.chat.ChatWindows;
 import dev.timonso.noisegate.chat.FilterableChat;
 import dev.timonso.noisegate.chat.MessagePipeline;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ActiveTextCollector;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ChatComponent;
@@ -32,6 +35,31 @@ public abstract class ChatComponentMixin implements FilterableChat {
     private List<GuiMessage> allMessages;
 
     @Shadow
+    @Final
+    private List<GuiMessage.Line> trimmedMessages;
+
+    @Shadow
+    private int chatScrollbarPos;
+
+    @Shadow
+    public abstract int getLinesPerPage();
+
+    @Shadow
+    private int getLineHeight() {
+        throw new AssertionError();
+    }
+
+    @Shadow
+    private int getWidth() {
+        throw new AssertionError();
+    }
+
+    @Shadow
+    private double getScale() {
+        throw new AssertionError();
+    }
+
+    @Shadow
     private void refreshTrimmedMessages() {
         throw new AssertionError();
     }
@@ -53,6 +81,15 @@ public abstract class ChatComponentMixin implements FilterableChat {
     }
 
     /** Leaves out the lines that do not belong to the selected tab. The message itself stays stored. */
+    /** Raises the limit of 100 for received messages, their lines and the messages you sent yourself. */
+    @ModifyExpressionValue(
+        method = {"addMessageToDisplayQueue", "addMessageToQueue", "addRecentChat"},
+        at = @At(value = "CONSTANT", args = "intValue=100")
+    )
+    private int noisegate$keepMore(int usual) {
+        return ChatHistory.lineLimit(usual);
+    }
+
     @Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), cancellable = true)
     private void noisegate$applyTab(GuiMessage message, CallbackInfo ci) {
         if (!ChatTabs.shows(message.content())) {
@@ -126,6 +163,26 @@ public abstract class ChatComponentMixin implements FilterableChat {
     @Override
     public List<GuiMessage> noisegateMessages() {
         return this.allMessages;
+    }
+
+    /** Follows the way Minecraft places the lines of the open chat: from 40 pixels above the bottom edge upwards. */
+    @Override
+    public @Nullable GuiMessage noisegateMessageAt(double x, double y) {
+        double scale = this.getScale();
+        int lineHeight = this.getLineHeight();
+        if (scale <= 0.0 || lineHeight <= 0) {
+            return null;
+        }
+        int screenHeight = Minecraft.getInstance().getWindow().getGuiScaledHeight();
+        double fromBottom = Math.floor((screenHeight - 40) / scale) - y / scale;
+        if (x < 0.0 || x / scale > Math.ceil(this.getWidth() / scale) + 12.0 || fromBottom < 0.0) {
+            return null;
+        }
+        int line = (int) (fromBottom / lineHeight);
+        if (line >= Math.min(this.getLinesPerPage(), this.trimmedMessages.size() - this.chatScrollbarPos)) {
+            return null;
+        }
+        return this.trimmedMessages.get(this.chatScrollbarPos + line).parent();
     }
 
     @Override

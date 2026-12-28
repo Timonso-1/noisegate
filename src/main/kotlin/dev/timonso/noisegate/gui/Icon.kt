@@ -11,7 +11,7 @@ enum class Icon {
     RULES, TABS, LOG, OPTIONS, HIDE, CENSOR, REPLACE, HIGHLIGHT,
     ALLOW, UP, DOWN, EDIT, DELETE, ADD, LINK, COPY,
     MOVE, SOUND, CLOCK, MERGE, WINDOW, CLOSE, TIMER, CASE,
-    MASK, LOGO_BUBBLE, LOGO_BARS, COLOR, STATS;
+    MASK, LOGO_BUBBLE, LOGO_BARS, COLOR, STATS, SEARCH, LOCK, UNLOCK;
 
     /** Draws the icon with [SIZE] pixels. Most icons leave a margin of three pixels on each side. */
     fun draw(graphics: GuiGraphicsExtractor, x: Int, y: Int, color: Int) = Versioned.drawSprite(
