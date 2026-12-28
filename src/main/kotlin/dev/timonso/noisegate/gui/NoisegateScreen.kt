@@ -406,35 +406,92 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
 
     // Options
 
-    /** A row of the page. [addControl] gets the y position of the row and adds a switch or something similar. */
+    /** A line of the page: the heading of a section or a setting. */
+    private sealed class Item(val height: Int)
+
+    private class Heading(val key: String) : Item(HEADING_HEIGHT)
+
+    /** [addControl] gets the y position of the row and adds a switch or something similar in the [reserved] space. */
     private class Option(
-        val key: String, val icon: Icon, val isOn: Boolean = true, val info: Component? = null, val addControl: (y: Int) -> Unit,
-    )
+        val key: String, val icon: Icon, val isOn: Boolean = true, val info: Component? = null,
+        val reserved: Int = 50, val addControl: (y: Int) -> Unit,
+    ) : Item(ROW_HEIGHT)
 
     private fun switchOption(key: String, icon: Icon, isOn: Boolean, toggle: NoisegateConfig.() -> Unit) = Option(key, icon, isOn) { y ->
+        addSwitch(key, y, isOn, toggle)
+    }
+
+    private fun addSwitch(key: String, y: Int, isOn: Boolean, toggle: NoisegateConfig.() -> Unit) {
         add(ToggleButton(right - ToggleButton.WIDTH - 5, y + 8, text("options.$key"), { isOn }) { change(toggle) })
     }
 
     private fun buildOptions() {
         describe("page.options.info", contentWidth)
-        val options = buildList<Option> {
-            add(profileOption())
+        val items = buildList<Item> {
+            add(Heading("chat"))
             add(switchOption("tabs", Icon.TABS, config.showTabs) { showTabs = !showTabs })
             add(switchOption("long_history", Icon.LOG, config.longHistory) { longHistory = !longHistory })
-            add(switchOption("merge", Icon.MERGE, config.mergeRepeats) { mergeRepeats = !mergeRepeats })
-            add(Option("merge_window", Icon.TIMER, addControl = ::addMergeWindow))
+            add(mergeOption())
+
+            add(Heading("time"))
             add(switchOption("timestamps", Icon.CLOCK, config.timestamps) { timestamps = !timestamps })
             if (config.timestamps) {
-                add(switchOption("twelve_hours", Icon.CLOCK, config.timestampTwelveHours) { timestampTwelveHours = !timestampTwelveHours })
-                add(switchOption("timestamp_seconds", Icon.TIMER, config.timestampSeconds) { timestampSeconds = !timestampSeconds })
+                add(Option("format", Icon.TIMER, reserved = 130, addControl = ::addTimeFormat))
                 add(Option("timestamp_color", Icon.COLOR, addControl = ::addTimestampColor))
             }
+
+            add(Heading("sharing"))
+            add(profileOption())
             add(shareOption())
         }
-        forEachVisible(options) { _, option, y ->
-            val info = if (option.key == "timestamp_color") "" else (option.info ?: text("options.${option.key}.info")).string
-            drawRow(y, option.icon, { if (option.isOn) Theme.ACCENT else Theme.TEXT_MUTED }, text("options.${option.key}").string, info, 50)
-            option.addControl(y)
+        layOut(items)
+    }
+
+    /** Shows the items that fit below each other, from the current scroll position on. */
+    private fun layOut(items: List<Item>) {
+        val space = bottom - FOOTER_HEIGHT - listTop
+        // The furthest it can be scrolled: from there on everything up to the end fits.
+        var needed = 0
+        var first = items.size
+        while (first > 0 && needed + items[first - 1].height <= space) needed += items[--first].height
+        maxScroll = first.coerceAtMost(items.lastIndex)
+        scroll = scroll.coerceIn(0, maxScroll)
+
+        var y = listTop
+        var shown = 0
+        for (item in items.drop(scroll)) {
+            if (y + item.height > listTop + space) break
+            when (item) {
+                is Heading -> drawHeading(item, y)
+                is Option -> drawOption(item, y)
+            }
+            y += item.height
+            shown++
+        }
+        if (maxScroll > 0) drawScrollbar(space, shown, items.size)
+    }
+
+    private fun drawHeading(heading: Heading, y: Int) {
+        val label = text("options.section.${heading.key}").string
+        drawText(label, left, y + 3, Theme.GOLD)
+        val lineStart = left + font.width(label) + 6
+        draw { it.fill(lineStart, y + 6, right, y + 7, Theme.BORDER) }
+    }
+
+    private fun drawOption(option: Option, y: Int) {
+        // The colour row shows a sample of the time in place of its details.
+        val info = if (option.key == "timestamp_color") "" else (option.info ?: text("options.${option.key}.info")).string
+        val name = text("options.${option.key}").string
+        drawRow(y, option.icon, { if (option.isOn) Theme.ACCENT else Theme.TEXT_MUTED }, name, info, option.reserved)
+        option.addControl(y)
+    }
+
+    /** Merging and, while it is switched on, the time within which repeats count. */
+    private fun mergeOption(): Option {
+        val on = config.mergeRepeats
+        return Option("merge", Icon.MERGE, on, reserved = 96) { y ->
+            addSwitch("merge", y, on) { mergeRepeats = !mergeRepeats }
+            if (on) addMergeWindow(y)
         }
     }
 
@@ -465,7 +522,26 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     private fun addMergeWindow(y: Int) {
         val next = MERGE_WINDOWS.firstOrNull { it > config.mergeWindowSeconds } ?: MERGE_WINDOWS.first()
         val value = text("options.seconds", config.mergeWindowSeconds)
-        add(FlatButton(right - 45, y + 6, 40, 16, value) { change { mergeWindowSeconds = next } })
+        add(FlatButton(right - ToggleButton.WIDTH - 51, y + 6, 40, 16, value) { change { mergeWindowSeconds = next } })
+            .withTooltip(text("options.merge_window.info"))
+    }
+
+    /** 12 or 24 hours, with or without seconds. */
+    private fun addTimeFormat(y: Int) {
+        val seconds = text("options.timestamp_seconds")
+        val secondsWidth = FlatButton.widthFor(seconds)
+        add(
+            FlatButton(right - secondsWidth - 5, y + 6, secondsWidth, 16, seconds, isOn = { config.timestampSeconds }) {
+                change { timestampSeconds = !timestampSeconds }
+            },
+        )
+        val hours = text(if (config.timestampTwelveHours) "options.hours_12" else "options.hours_24")
+        val hoursWidth = FlatButton.widthFor(hours)
+        add(
+            FlatButton(right - secondsWidth - hoursWidth - 8, y + 6, hoursWidth, 16, hours) {
+                change { timestampTwelveHours = !timestampTwelveHours }
+            },
+        )
     }
 
     /** A sample of the time, some colours to choose from and a field for any other colour. */
@@ -490,14 +566,16 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         for (index in scroll until minOf(scroll + visibleRows, items.size)) {
             row(index, items[index], listTop + (index - scroll) * ROW_HEIGHT)
         }
-        if (maxScroll > 0) {
-            val trackHeight = visibleRows * ROW_HEIGHT - 2
-            val thumbHeight = (trackHeight * visibleRows / items.size).coerceAtLeast(8)
-            val thumbY = listTop + (trackHeight - thumbHeight) * scroll / maxScroll
-            draw {
-                it.fill(right + 4, listTop, right + 6, listTop + trackHeight, Theme.CARD)
-                it.fill(right + 4, thumbY, right + 6, thumbY + thumbHeight, Theme.BORDER_LIGHT)
-            }
+        if (maxScroll > 0) drawScrollbar(visibleRows * ROW_HEIGHT - 2, visibleRows, items.size)
+    }
+
+    /** Shows which part of the [total] entries is on the screen. */
+    private fun drawScrollbar(trackHeight: Int, shown: Int, total: Int) {
+        val thumbHeight = (trackHeight * shown / total).coerceAtLeast(8)
+        val thumbY = listTop + (trackHeight - thumbHeight) * scroll / maxScroll
+        draw {
+            it.fill(right + 4, listTop, right + 6, listTop + trackHeight, Theme.CARD)
+            it.fill(right + 4, thumbY, right + 6, thumbY + thumbHeight, Theme.BORDER_LIGHT)
         }
     }
 
@@ -564,6 +642,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
 
     private companion object {
         const val ROW_HEIGHT = 30
+        const val HEADING_HEIGHT = 14
         const val TAB_GAP = 2
         const val FADE_MILLIS = 160f
         const val FOOTER_HEIGHT = 26
