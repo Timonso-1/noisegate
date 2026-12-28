@@ -118,6 +118,7 @@ the version numbers and the few classes that differ (`compat`).
 
 The code, the logo and the texts of this mod were created with Claude, an AI by Anthropic.
 The ideas, the decisions and the testing on real servers came from [Timonso](https://github.com/Timonso-1).
+He also reviewed the code.
 
 ## License
 
