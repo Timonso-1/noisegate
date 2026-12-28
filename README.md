@@ -27,6 +27,16 @@
 
 Hover texts, links and colours of a message stay intact when a part of it is changed.
 
+## Screenshots
+
+Chat windows with their own filters and colours, placed freely on the screen (names of other players are covered):
+
+<img src="docs/screenshots/chat.png" alt="Minecraft with separate windows for team chat, private messages, joins, deaths and spam next to the main chat">
+
+The settings:
+
+<img src="docs/screenshots/settings.png" alt="Settings with a list of all chat windows, their patterns, colours and switches">
+
 ## Installation
 
 1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft 26.3 or 26.4.1.
