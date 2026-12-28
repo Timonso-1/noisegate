@@ -18,20 +18,20 @@ class PatternListScreen(
     private var scroll = 0
     private var maxScroll = 0
 
-    private val listTop: Int get() = top + 38
+    private val listTop: Int get() = top + HEADER_HEIGHT + 24
 
     override fun build() {
-        drawText(title.string, left, top + 10)
+        drawHeader(title.string)
         val addLabel = text("patterns.add")
         val addWidth = FlatButton.widthFor(addLabel, hasIcon = true)
         add(
-            FlatButton(right - addWidth, top + 10, addWidth, 18, addLabel, Icon.ADD, ButtonStyle.PRIMARY) {
+            FlatButton(right - addWidth, top + 3, addWidth, 18, addLabel, Icon.ADD, ButtonStyle.PRIMARY) {
                 patterns.add("")
                 scroll = patterns.size
                 rebuildWidgets()
             },
         )
-        drawText(text("patterns.info").string, left, top + 22, Theme.TEXT_MUTED, contentWidth - addWidth - 6)
+        drawText(text("patterns.info").string, left, top + HEADER_HEIGHT + 9, Theme.TEXT_MUTED)
 
         val rows = ((bottom - 30 - listTop) / ROW).coerceAtLeast(1)
         maxScroll = (patterns.size - rows).coerceAtLeast(0)

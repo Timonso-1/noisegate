@@ -45,8 +45,9 @@ abstract class EditorScreen(title: Component, private val icon: Icon, parent: Sc
 
     final override fun build() {
         row = 0
-        drawTile(icon, left, top + 6) { iconColor }
-        drawText(title.string, left + 27, top + 12)
+        drawHeader()
+        draw { icon.draw(it, left - 3, top + 4, iconColor) }
+        drawText(title.string, left + 17, top + 8, Theme.GOLD)
 
         val y = bottom - 24
         add(FlatButton(right - 154, y, 74, 16, CommonComponents.GUI_CANCEL) { onClose() })

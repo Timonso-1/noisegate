@@ -24,12 +24,12 @@ class SearchScreen(parent: Screen?) : PanelScreen(text("search.title"), parent) 
     private var lines = emptyList<Line>()
     private var found = 0
 
-    private val listTop: Int get() = top + 48
+    private val listTop: Int get() = top + HEADER_HEIGHT + 28
     private val rows: Int get() = ((bottom - 30 - listTop) / ROW).coerceAtLeast(1)
 
     override fun build() {
-        drawText(title.string, left, top + 10)
-        val box = addInput(left, top + 22, contentWidth, 18, title, query, text("search.hint")) {
+        drawHeader(title.string)
+        val box = addInput(left, top + HEADER_HEIGHT + 4, contentWidth, 18, title, query, text("search.hint")) {
             query = it
             scroll = 0
             copied = false

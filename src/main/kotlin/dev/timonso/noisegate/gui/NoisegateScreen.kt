@@ -32,14 +32,11 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     private var importResult: Component? = null
 
     private val config get() = Noisegate.config
-    private val isWide: Boolean get() = panelWidth >= 380
-    override val sidebarWidth: Int get() = if (panelWidth >= 600) 140 else if (isWide) 120 else 30
-    private val listTop: Int get() = top + 38
+    private val listTop: Int get() = top + HEADER_HEIGHT + 24
     private val visibleRows: Int get() = ((bottom - 30 - listTop) / ROW_HEIGHT).coerceAtLeast(1)
 
     override fun build() {
-        buildSidebar()
-        drawText(text("page.${page.name.lowercase()}").string, left, top + 10)
+        buildHeader()
         when (page) {
             Page.RULES -> buildRules()
             Page.TABS -> buildTabs()
@@ -47,48 +44,73 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
             Page.STATS -> buildStats()
             Page.OPTIONS -> buildOptions()
         }
-        val doneWidth = 70
-        add(FlatButton(right - doneWidth, bottom - 24, doneWidth, 16, CommonComponents.GUI_DONE, onClick = ::onClose))
+        buildFooter()
     }
 
-    private fun buildSidebar() {
-        val x = panelLeft + 5
-        val itemWidth = sidebarWidth - 10
-        draw {
-            Icon.LOGO_BUBBLE.draw(it, x + 2, top + 8, Theme.TEXT)
-            Icon.LOGO_BARS.draw(it, x + 2, top + 8, Theme.ACCENT)
-        }
-        if (isWide) drawText(title.string, x + 23, top + 11)
+    /** The name of the mod, one tab for each page and the switch for the whole filter. */
+    private fun buildHeader() {
+        drawHeader()
+        val switchX = right - ToggleButton.WIDTH
+        add(ToggleButton(switchX, top + 6, text("filter"), { config.enabled }) { change { enabled = !enabled } })
 
+        val labels = Page.entries.map { text("page.${it.name.lowercase()}") }
+        val widths = labels.map { font.width(it.string) + 10 }
+        val needed = widths.sum() + TAB_GAP * (widths.size - 1)
+        val filterLabel = text("filter").string
+        var end = switchX - 6
+        var start = left + font.width(title.string) + 8
+
+        // What does not fit is left out: first the label of the switch, then the name, then the tab labels.
+        val showsFilterLabel = start + needed <= end - font.width(filterLabel) - 6
+        if (showsFilterLabel) {
+            end -= font.width(filterLabel) + 6
+            drawText(filterLabel, end + 6, top + 8, Theme.TEXT_MUTED)
+        }
+        val showsTitle = start + needed <= end
+        if (showsTitle) drawText(title.string, left, top + 8, Theme.GOLD) else start = left - 4
+        val showsLabels = start + needed <= end
+
+        var x = start
         Page.entries.forEachIndexed { index, target ->
-            val label = text("page.${target.name.lowercase()}")
+            val width = if (showsLabels) widths[index] else ICON_TAB_WIDTH
+            val y = top + HEADER_HEIGHT - HeaderTab.HEIGHT + 1
             add(
-                NavigationButton(x, top + 32 + index * 22, itemWidth, label, target.icon, isWide, { page == target }) {
+                HeaderTab(x, y, width, labels[index], target.icon, showsLabels, { page == target }) {
                     page = target
                     scroll = 0
                     confirmsReset = false
                     rebuildWidgets()
                 },
             )
+            x += width + TAB_GAP
         }
+    }
 
+    /** The author, the server whose profile is in use and the button to close. */
+    private fun buildFooter() {
+        val y = bottom - 22
+        val author = text("author")
+        val authorWidth = FlatButton.widthFor(author, hasIcon = true)
         add(
-            NavigationButton(x, bottom - 47, itemWidth, text("author"), Icon.LINK, isWide) {
+            FlatButton(left - 4, y, authorWidth, 16, author, Icon.LINK, ButtonStyle.QUIET, color = Theme.TEXT_MUTED) {
                 ConfirmLinkScreen.confirmLinkNow(this, GITHUB, true)
             },
         )
-        val switchX = if (isWide) x + itemWidth - ToggleButton.WIDTH - 3 else panelLeft + (sidebarWidth - ToggleButton.WIDTH) / 2
-        if (isWide) drawText(text("filter").string, x + 7, bottom - 18, Theme.TEXT_MUTED)
-        add(ToggleButton(switchX, bottom - 20, text("filter"), { config.enabled }) { change { enabled = !enabled } })
+        val server = Noisegate.server
+        if (server != null && Noisegate.hasProfile) {
+            drawText(server, left + authorWidth + 4, y + 4, Theme.GOLD, contentWidth - authorWidth - 80)
+        }
+        add(FlatButton(right - 70, y, 70, 16, CommonComponents.GUI_DONE, onClick = ::onClose))
     }
 
-    /** The line below the page title. */
-    private fun describe(key: String, maxWidth: Int) = drawText(text(key).string, left, top + 22, Theme.TEXT_MUTED, maxWidth)
+    /** The line below the tabs. */
+    private fun describe(key: String, maxWidth: Int) =
+        drawText(text(key).string, left, top + HEADER_HEIGHT + 9, Theme.TEXT_MUTED, maxWidth)
 
     /** Adds a button in the top right corner, [offset] pixels away from the edge. Returns its width. */
     private fun addHeaderButton(label: Component, icon: Icon, style: ButtonStyle, offset: Int = 0, onClick: () -> Unit): Int {
         val buttonWidth = FlatButton.widthFor(label, hasIcon = true)
-        add(FlatButton(right - offset - buttonWidth, top + 10, buttonWidth, 18, label, icon, style, onClick = onClick))
+        add(FlatButton(right - offset - buttonWidth, top + HEADER_HEIGHT + 4, buttonWidth, 17, label, icon, style, onClick = onClick))
         return buttonWidth
     }
 
@@ -239,7 +261,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
             val width = FlatButton.widthFor(label)
             taken += 4 + width
             add(
-                FlatButton(right - taken, top + 10, width, 18, label, isOn = { showsToday == today }) {
+                FlatButton(right - taken, top + HEADER_HEIGHT + 4, width, 17, label, isOn = { showsToday == today }) {
                     showsToday = today
                     scroll = 0
                     rebuildWidgets()
@@ -294,7 +316,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         val width = (contentWidth - (figures.size - 1) * FIGURE_GAP) / figures.size
         figures.forEachIndexed { index, figure ->
             val x = left + index * (width + FIGURE_GAP)
-            draw { it.fillRounded(x, y, width, FIGURE_HEIGHT, Theme.CARD) }
+            draw { it.fillBox(x, y, width, FIGURE_HEIGHT, Theme.CARD) }
             // The icon only fits next to the text if there is enough room.
             val indent = if (width >= 90) 26 else 5
             if (indent > 5) drawTile(figure.icon, x + 3, y + 3) { figure.color }
@@ -307,7 +329,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         figures.forEachIndexed { index, figure ->
             val lineY = y + index * LINE_STEP
             val valueWidth = font.width(figure.value)
-            draw { it.fillRounded(x, lineY, width, LINE_STEP - 2, Theme.CARD) }
+            draw { it.fillBox(x, lineY, width, LINE_STEP - 2, Theme.CARD) }
             drawText(text("stats.${figure.key}").string, x + 4, lineY + 2, Theme.TEXT_MUTED, width - valueWidth - 11)
             drawText(figure.value, x + width - valueWidth - 4, lineY + 2, maxWidth = width)
         }
@@ -469,7 +491,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
             val thumbY = listTop + (trackHeight - thumbHeight) * scroll / maxScroll
             draw {
                 it.fill(right + 4, listTop, right + 6, listTop + trackHeight, Theme.CARD)
-                it.fill(right + 4, thumbY, right + 6, thumbY + thumbHeight, Theme.ACCENT)
+                it.fill(right + 4, thumbY, right + 6, thumbY + thumbHeight, Theme.BORDER_LIGHT)
             }
         }
     }
@@ -479,7 +501,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
 
     /** A card with an icon, a name and details. [reserved] is the space on the right for buttons. */
     private fun drawRow(y: Int, icon: Icon, color: () -> Int, name: String, details: String, reserved: Int, pattern: String = "") {
-        draw { it.fillRounded(left, y, contentWidth, ROW_HEIGHT - 2, Theme.CARD) }
+        draw { it.fillFramed(left, y, contentWidth, ROW_HEIGHT - 2, Theme.CARD, Theme.BORDER) }
         drawTile(icon, left + 4, y + 4, color)
         var textWidth = contentWidth - 30 - reserved
         if (pattern.isNotBlank() && showsPatterns) {
@@ -487,7 +509,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
             textWidth /= 2
             val x = left + 30 + textWidth
             val shown = font.shorten(pattern, patternWidth - 10)
-            draw { it.fillRounded(x, y + 6, font.width(shown) + 10, 16, Theme.FIELD) }
+            draw { it.fillBox(x, y + 6, font.width(shown) + 10, 16, Theme.FIELD) }
             drawText(shown, x + 5, y + 10, Theme.TEXT_MUTED, patternWidth)
         }
         drawText(name, left + 30, y + 5, maxWidth = textWidth)
@@ -537,6 +559,8 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
 
     private companion object {
         const val ROW_HEIGHT = 30
+        const val TAB_GAP = 2
+        const val ICON_TAB_WIDTH = 20
         const val ACTIONS_WIDTH = 68
         const val SAMPLE_WIDTH = 80
         const val FIGURE_HEIGHT = 26
