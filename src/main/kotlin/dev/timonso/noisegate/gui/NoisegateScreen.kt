@@ -241,6 +241,13 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         describe("page.stats.info", contentWidth - taken - 6)
 
         val percent = if (counters.messages == 0) 0 else counters.hidden * 100 / counters.messages
+        // What the player did has its own block and colour, so it cannot be mistaken for the whole chat.
+        val own = listOf(
+            Figure("sent", Icon.REPLACE, "${counters.sent}", OWN_COLOR),
+            Figure("commands", Icon.OPTIONS, "${counters.commands}", OWN_COLOR),
+            Figure("private_sent", Icon.COPY, "${counters.privateSent}", OWN_COLOR),
+            Figure("mentions", Icon.SOUND, "${counters.mentions}", OWN_COLOR),
+        )
         val chat = listOf(
             Figure("messages", Icon.LOG, "${counters.messages}"),
             Figure("hidden", Icon.HIDE, if (counters.hidden == 0) "0" else "${counters.hidden} ($percent%)", Theme.DANGER),
@@ -248,38 +255,53 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
             Figure("highlighted", Icon.HIGHLIGHT, "${counters.highlighted}"),
             Figure("repeats", Icon.MERGE, "${counters.repeats}"),
         )
-        val own = listOf(
-            Figure("sent", Icon.REPLACE, "${counters.sent}"),
-            Figure("commands", Icon.OPTIONS, "${counters.commands}"),
-            Figure("private_sent", Icon.COPY, "${counters.privateSent}"),
-            Figure("mentions", Icon.SOUND, "${counters.mentions}"),
-        )
-        // Small windows get one line per number, three next to each other.
-        val compact = contentWidth < COMPACT_BELOW
-        val rows = if (compact) (chat + own).chunked(3) else listOf(chat, own)
-        val height = if (compact) COMPACT_FIGURE_HEIGHT else FIGURE_HEIGHT
-        rows.forEachIndexed { row, figures -> drawFigures(listTop + row * (height + FIGURE_GAP), figures, height) }
+        val ownTitle = "${text("stats.you").string} · ${Noisegate.playerName}"
+        val chatTitle = text("stats.whole_chat").string
 
-        drawBarLists(listTop + rows.size * (height + FIGURE_GAP) + 2, ruleBars(counters), chatBars(counters))
+        val listsTop = if (contentWidth < COMPACT_BELOW) {
+            // Small windows show the two blocks next to each other, with one line per number.
+            val width = (contentWidth - 10) / 2
+            drawBlockTitle(ownTitle, OWN_COLOR, left, listTop, width)
+            drawBlockTitle(chatTitle, Theme.ACCENT, left + width + 10, listTop, width)
+            drawLines(own, left, listTop + BLOCK_TITLE_HEIGHT, width)
+            drawLines(chat, left + width + 10, listTop + BLOCK_TITLE_HEIGHT, width)
+            listTop + BLOCK_TITLE_HEIGHT + chat.size * LINE_STEP + 3
+        } else {
+            val chatTop = listTop + BLOCK_TITLE_HEIGHT + FIGURE_HEIGHT + 5
+            drawBlockTitle(ownTitle, OWN_COLOR, left, listTop, contentWidth)
+            drawFigures(listTop + BLOCK_TITLE_HEIGHT, own)
+            drawBlockTitle(chatTitle, Theme.ACCENT, left, chatTop, contentWidth)
+            drawFigures(chatTop + BLOCK_TITLE_HEIGHT, chat)
+            chatTop + BLOCK_TITLE_HEIGHT + FIGURE_HEIGHT + 5
+        }
+        drawBarLists(listsTop, ruleBars(counters), chatBars(counters))
     }
 
-    private fun drawFigures(y: Int, figures: List<Figure>, height: Int) {
+    private fun drawBlockTitle(title: String, color: Int, x: Int, y: Int, width: Int) {
+        drawText(title, x, y, color, width)
+        draw { it.fill(x, y + 10, x + width, y + 11, color) }
+    }
+
+    private fun drawFigures(y: Int, figures: List<Figure>) {
         val width = (contentWidth - (figures.size - 1) * FIGURE_GAP) / figures.size
         figures.forEachIndexed { index, figure ->
             val x = left + index * (width + FIGURE_GAP)
-            val label = text("stats.${figure.key}").string
-            draw { it.fillRounded(x, y, width, height, Theme.CARD) }
-            if (height == COMPACT_FIGURE_HEIGHT) {
-                val valueWidth = font.width(figure.value)
-                drawText(label, x + 4, y + 3, Theme.TEXT_MUTED, width - valueWidth - 11)
-                drawText(figure.value, x + width - valueWidth - 4, y + 3, maxWidth = width)
-            } else {
-                // The icon only fits next to the text if there is enough room.
-                val indent = if (width >= 90) 26 else 5
-                if (indent > 5) drawTile(figure.icon, x + 3, y + 3) { figure.color }
-                drawText(figure.value, x + indent, y + 4, maxWidth = width - indent - 2)
-                drawText(label, x + indent, y + 15, Theme.TEXT_MUTED, width - indent - 2)
-            }
+            draw { it.fillRounded(x, y, width, FIGURE_HEIGHT, Theme.CARD) }
+            // The icon only fits next to the text if there is enough room.
+            val indent = if (width >= 90) 26 else 5
+            if (indent > 5) drawTile(figure.icon, x + 3, y + 3) { figure.color }
+            drawText(figure.value, x + indent, y + 4, maxWidth = width - indent - 2)
+            drawText(text("stats.${figure.key}").string, x + indent, y + 15, Theme.TEXT_MUTED, width - indent - 2)
+        }
+    }
+
+    private fun drawLines(figures: List<Figure>, x: Int, y: Int, width: Int) {
+        figures.forEachIndexed { index, figure ->
+            val lineY = y + index * LINE_STEP
+            val valueWidth = font.width(figure.value)
+            draw { it.fillRounded(x, lineY, width, LINE_STEP - 2, Theme.CARD) }
+            drawText(text("stats.${figure.key}").string, x + 4, lineY + 2, Theme.TEXT_MUTED, width - valueWidth - 11)
+            drawText(figure.value, x + width - valueWidth - 4, lineY + 2, maxWidth = width)
         }
     }
 
@@ -466,7 +488,9 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         const val SAMPLE_WIDTH = 80
         const val FIGURE_HEIGHT = 26
         const val FIGURE_GAP = 3
-        const val COMPACT_FIGURE_HEIGHT = 14
+        const val LINE_STEP = 14
+        const val BLOCK_TITLE_HEIGHT = 14
+        const val OWN_COLOR = 0xFF60A5FA.toInt()
         const val COMPACT_BELOW = 420
         const val BAR_HEIGHT = 15
         val GITHUB: URI = URI.create("https://github.com/Timonso-1")

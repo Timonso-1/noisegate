@@ -24,7 +24,7 @@
 - **Repeats** are merged into one line with a counter
 - **Log** of everything that was hidden or changed, so nothing gets lost
 - **Timestamps**, optional, with 12 or 24 hours, seconds and any colour
-- **Statistics** for today and in total: hits per rule, messages per chat, sent messages and mentions
+- **Statistics** for today and for all days, with your own numbers apart from those of the whole chat
 
 Hover texts, links and colours of a message stay intact when a part of it is changed.
 
