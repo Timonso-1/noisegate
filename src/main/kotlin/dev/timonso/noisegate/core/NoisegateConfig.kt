@@ -7,6 +7,8 @@ data class NoisegateConfig(
     var timestampTwelveHours: Boolean = false,
     var timestampSeconds: Boolean = false,
     var timestampColor: Int = 0x555555,
+    /** Keeps 2000 lines instead of the 100 of Minecraft. */
+    var longHistory: Boolean = false,
     var mergeRepeats: Boolean = true,
     /** Repeats are only merged when they arrive within this many seconds. */
     var mergeWindowSeconds: Int = 60,

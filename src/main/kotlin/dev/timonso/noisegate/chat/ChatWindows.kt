@@ -23,12 +23,14 @@ object ChatWindows {
         abstract val title: String
         protected abstract val color: Int
 
+        /** The newest lines, oldest first. Only as many as were needed so far. */
         private var lines = emptyList<Line>()
+        private var complete = false
         private var wrappedWidth = 0
         private var scroll = 0
 
-        /** Everything that belongs into this window, oldest first. */
-        protected abstract fun messages(): List<ShownMessage>
+        /** Everything that belongs into this window, newest first. */
+        protected abstract fun messages(): Sequence<ShownMessage>
 
         /** Wraps the messages again the next time the window is drawn. */
         fun invalidate() {
@@ -45,7 +47,10 @@ object ChatWindows {
 
         fun scrollBy(amount: Int) {
             // Scrolling is only possible while the chat is open.
-            scroll = (scroll + amount).coerceIn(0, (lines.size - layout(focused = true).lines).coerceAtLeast(0))
+            val layout = layout(focused = true)
+            val target = (scroll + amount).coerceAtLeast(0)
+            wrap(layout.text.width, target + layout.lines)
+            scroll = target.coerceAtMost((lines.size - layout.lines).coerceAtLeast(0))
         }
 
         fun draw(graphics: GuiGraphicsExtractor, focused: Boolean) {
@@ -110,7 +115,8 @@ object ChatWindows {
             layout: WindowLayout, focused: Boolean, action: (Line, y: Int, opacity: Double) -> Unit,
         ) {
             val area = layout.text
-            wrap(area.width)
+            wrap(area.width, scroll + layout.lines)
+            scroll = scroll.coerceAtMost((lines.size - layout.lines).coerceAtLeast(0))
             val end = lines.size - scroll
             val visible = lines.subList((end - layout.lines).coerceAtLeast(0), end)
                 .map { it to if (focused) 1.0 else fading(it.message.age) }
@@ -123,14 +129,22 @@ object ChatWindows {
             }
         }
 
-        private fun wrap(width: Int) {
-            if (width == wrappedWidth) return
+        /**
+         * Wraps the newest messages until there are [needed] lines. Older ones are left alone, so a long history
+         * does not have to be wrapped again for every new message.
+         */
+        private fun wrap(width: Int, needed: Int) {
+            if (width == wrappedWidth && (complete || lines.size >= needed)) return
             wrappedWidth = width
             val font = Minecraft.getInstance().font
-            lines = messages().flatMap { message ->
-                font.split(message.content, width - TEXT_OFFSET - 2).map { Line(message, it) }
+            val newestFirst = ArrayList<Line>()
+            val remaining = messages().iterator()
+            while (newestFirst.size < needed && remaining.hasNext()) {
+                val message = remaining.next()
+                font.split(message.content, width - TEXT_OFFSET - 2).asReversed().forEach { newestFirst += Line(message, it) }
             }
-            scrollBy(0)
+            complete = !remaining.hasNext()
+            lines = newestFirst.asReversed()
         }
     }
 
@@ -148,7 +162,8 @@ object ChatWindows {
         /** Whether the main chat leaves out this message, because it has its place here. */
         fun claims(info: MessageInfo): Boolean = exclusive && shows(info)
 
-        override fun messages(): List<ShownMessage> = ChatHistory.messages.filter { shows(it.info) }
+        override fun messages(): Sequence<ShownMessage> =
+            ChatHistory.messages.asReversed().asSequence().filter { shows(it.info) }
     }
 
     /** Takes the place of Minecraft's own chat once it was moved or resized. New messages are always at the bottom edge. */
@@ -157,10 +172,10 @@ object ChatWindows {
         override val color: Int get() = ChatTabs.current?.color ?: Noisegate.config.mainChatColor
 
         /** Reads Minecraft's list, so messages that a moderator deletes disappear here as well. */
-        override fun messages(): List<ShownMessage> {
+        override fun messages(): Sequence<ShownMessage> {
             val now = System.currentTimeMillis()
             val ticks = Minecraft.getInstance().gui.hud.guiTicks
-            return FilterableChat.current().noisegateMessages().asReversed().filter { ChatTabs.shows(it.content()) }.map {
+            return FilterableChat.current().noisegateMessages().asSequence().filter { ChatTabs.shows(it.content()) }.map {
                 val arrived = now - (ticks - it.addedTime()) * MILLIS_PER_TICK
                 ShownMessage(it.content(), MessageInfo.of(it.content()), it.tag(), arrived)
             }

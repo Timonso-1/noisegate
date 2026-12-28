@@ -56,6 +56,7 @@ class NoisegateGameTest : FabricClientGameTest {
             checkTimestamps(context)
             checkPlayerHeads(context)
             checkMessageMenu(context)
+            checkLongHistory(context)
         }
     }
 
@@ -352,6 +353,38 @@ class NoisegateGameTest : FabricClientGameTest {
         context.waitTicks(2)
         capture(context, "patterns")
         context.setScreen { null }
+    }
+
+    private fun checkLongHistory(context: ClientGameTestContext) {
+        context.onClient { client ->
+            val chat = client.gui.hud.chat
+            fun fill(): Int {
+                chat.clearMessages(true)
+                repeat(150) { chat.addServerSystemMessage(Component.literal("line number $it")) }
+                return FilterableChat.current().noisegateMessages().size
+            }
+            Noisegate.config.tabs.clear()
+            Noisegate.saveAndApply()
+            checkEquals(100, fill())
+
+            // The moved main chat can be scrolled all the way back.
+            Noisegate.config.longHistory = true
+            Noisegate.config.mainChat = WindowPlacement(0.0, 0.5, 200, 8)
+            Noisegate.saveAndApply()
+            checkEquals(150, fill())
+        }
+        context.setScreen { ChatScreen("", false) }
+        context.waitTicks(2)
+        context.onClient { ChatWindows.scrollMainChat(1000) }
+        context.waitTicks(2)
+        context.takeScreenshot("long-history")
+        context.setScreen { null }
+        context.onClient { client ->
+            client.gui.hud.chat.clearMessages(true)
+            Noisegate.config.longHistory = false
+            Noisegate.config.mainChat = null
+            Noisegate.saveAndApply()
+        }
     }
 
     /** Takes a screenshot and makes sure that no buttons overlap or leave the window. */

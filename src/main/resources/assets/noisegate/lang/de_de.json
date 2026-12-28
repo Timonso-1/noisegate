@@ -144,5 +144,7 @@
   "noisegate.menu.rule_name": "Spieler: %s",
   "noisegate.patterns.title": "Muster",
   "noisegate.patterns.add": "Muster",
-  "noisegate.patterns.info": "Eines davon muss passen"
+  "noisegate.patterns.info": "Eines davon muss passen",
+  "noisegate.options.long_history": "Langer Verlauf",
+  "noisegate.options.long_history.info": "2000 Zeilen statt 100"
 }

@@ -144,5 +144,7 @@
   "noisegate.menu.rule_name": "Player: %s",
   "noisegate.patterns.title": "Patterns",
   "noisegate.patterns.add": "Pattern",
-  "noisegate.patterns.info": "One of them has to match"
+  "noisegate.patterns.info": "One of them has to match",
+  "noisegate.options.long_history": "Long history",
+  "noisegate.options.long_history.info": "2000 lines instead of 100"
 }

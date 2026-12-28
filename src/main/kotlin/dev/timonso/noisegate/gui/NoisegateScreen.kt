@@ -372,6 +372,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         describe("page.options.info", contentWidth)
         val options = buildList<Option> {
             add(switchOption("tabs", Icon.TABS, config.showTabs) { showTabs = !showTabs })
+            add(switchOption("long_history", Icon.LOG, config.longHistory) { longHistory = !longHistory })
             add(switchOption("merge", Icon.MERGE, config.mergeRepeats) { mergeRepeats = !mergeRepeats })
             add(Option("merge_window", Icon.TIMER, addControl = ::addMergeWindow))
             add(switchOption("timestamps", Icon.CLOCK, config.timestamps) { timestamps = !timestamps })

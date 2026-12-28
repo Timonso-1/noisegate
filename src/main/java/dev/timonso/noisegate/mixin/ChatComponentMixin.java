@@ -1,8 +1,10 @@
 package dev.timonso.noisegate.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.sugar.Local;
+import dev.timonso.noisegate.chat.ChatHistory;
 import dev.timonso.noisegate.chat.ChatTabs;
 import dev.timonso.noisegate.chat.ChatWindows;
 import dev.timonso.noisegate.chat.FilterableChat;
@@ -79,6 +81,15 @@ public abstract class ChatComponentMixin implements FilterableChat {
     }
 
     /** Leaves out the lines that do not belong to the selected tab. The message itself stays stored. */
+    /** Raises the limit of 100 for received messages, their lines and the messages you sent yourself. */
+    @ModifyExpressionValue(
+        method = {"addMessageToDisplayQueue", "addMessageToQueue", "addRecentChat"},
+        at = @At(value = "CONSTANT", args = "intValue=100")
+    )
+    private int noisegate$keepMore(int usual) {
+        return ChatHistory.lineLimit(usual);
+    }
+
     @Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), cancellable = true)
     private void noisegate$applyTab(GuiMessage message, CallbackInfo ci) {
         if (!ChatTabs.shows(message.content())) {
