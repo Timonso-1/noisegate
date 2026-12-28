@@ -128,7 +128,7 @@ class NoisegateGameTest : FabricClientGameTest {
             capture(context, page.lowercase())
         }
 
-        clickButton(context, "GitHub")
+        clickButton(context, "by")
         context.waitForScreen(ConfirmLinkScreen::class.java)
 
         context.setScreen { RuleEditorScreen(NoisegateScreen(null), FilterRule()) {} }
