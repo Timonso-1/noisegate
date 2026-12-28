@@ -32,5 +32,9 @@ object ChatHistory {
         if (index >= 0) stored.removeAt(index)
     }
 
+    fun removeIf(matches: (ShownMessage) -> Boolean) {
+        stored.removeAll(matches)
+    }
+
     fun clear() = stored.clear()
 }

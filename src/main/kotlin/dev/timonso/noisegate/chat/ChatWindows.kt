@@ -12,16 +12,17 @@ import net.minecraft.client.gui.ActiveTextCollector
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.TextAlignment
 import net.minecraft.client.gui.screens.ChatScreen
-import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
 
 /** The chat windows that can be placed anywhere on the screen. */
 object ChatWindows {
     private class Line(val message: ShownMessage, val text: FormattedCharSequence)
 
-    abstract class Window(
-        private val title: Component, val placement: WindowPlacement, private val color: Int, private val mayHang: Boolean = true,
-    ) {
+    abstract class Window(val placement: WindowPlacement, private val mayHang: Boolean = true) {
+        /** Asked every time, because the title of the main chat changes with the selected tab. */
+        abstract val title: String
+        protected abstract val color: Int
+
         private var lines = emptyList<Line>()
         private var wrappedWidth = 0
         private var scroll = 0
@@ -82,11 +83,20 @@ object ChatWindows {
         /** Looks like a selected tab of the tab bar. */
         private fun drawTitle(graphics: GuiGraphicsExtractor, title: Area) {
             val font = Minecraft.getInstance().font
-            val name = font.plainSubstrByWidth(this.title.string, title.width - 8)
+            val name = font.plainSubstrByWidth(this.title, title.width - 8)
             val right = title.x + font.width(name) + 8
             graphics.fill(title.x, title.y, right, title.bottom, Theme.dark(color))
             graphics.fill(title.x, title.bottom - 1, title.right, title.bottom, Theme.opaque(color))
             graphics.text(font, name, title.x + 4, title.y + 2, Theme.opaque(color), false)
+        }
+
+        fun messageAt(x: Double, y: Double): ShownMessage? {
+            var found: ShownMessage? = null
+            forEachVisibleLine(layout(focused = true), focused = true) { line, lineY, _ ->
+                val area = area()
+                if (x >= area.x && x < area.right && y >= lineY && y < lineY + WindowPlacement.LINE_HEIGHT) found = line.message
+            }
+            return found
         }
 
         fun collectClickable(collector: ActiveTextCollector) {
@@ -126,8 +136,10 @@ object ChatWindows {
 
     /** A window with the messages of one tab. */
     class TabWindow(tab: ChatTab, placement: WindowPlacement, playerName: String) :
-        Window(Component.literal(tab.name), placement, tab.color) {
+        Window(placement) {
         val name: String = tab.name
+        override val title: String get() = name
+        override val color: Int = tab.color
         private val filter = TabFilter(tab, playerName)
         private val exclusive = !tab.alsoInMainChat
 
@@ -140,8 +152,9 @@ object ChatWindows {
     }
 
     /** Takes the place of Minecraft's own chat once it was moved or resized. New messages are always at the bottom edge. */
-    class MainWindow(placement: WindowPlacement) :
-        Window(Noisegate.text("main_chat.tab"), placement, Noisegate.config.mainChatColor, mayHang = false) {
+    class MainWindow(placement: WindowPlacement) : Window(placement, mayHang = false) {
+        override val title: String get() = ChatTabs.current?.name ?: Noisegate.text("main_chat.tab").string
+        override val color: Int get() = ChatTabs.current?.color ?: Noisegate.config.mainChatColor
 
         /** Reads Minecraft's list, so messages that a moderator deletes disappear here as well. */
         override fun messages(): List<ShownMessage> {
@@ -166,6 +179,13 @@ object ChatWindows {
 
     /** The names of the windows this message appears in. */
     fun namesShowing(info: MessageInfo): List<String> = windows.filter { it.shows(info) }.map { it.name }
+
+    /** The title of the main chat if it was moved. */
+    val mainTitle: String? get() = mainWindow?.title
+
+    /** The message under the mouse in one of the windows. Only works while the chat is open. */
+    fun messageAt(x: Double, y: Double): ShownMessage? =
+        if (!Noisegate.config.enabled) null else allWindows().asReversed().firstNotNullOfOrNull { it.messageAt(x, y) }
 
     fun rebuild(tabs: List<ChatTab>, mainChat: WindowPlacement?, playerName: String) {
         windows = tabs.filter { it.enabled }.mapNotNull { tab -> tab.window?.let { TabWindow(tab, it, playerName) } }

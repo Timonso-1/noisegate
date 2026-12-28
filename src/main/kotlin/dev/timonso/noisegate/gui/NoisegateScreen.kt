@@ -7,7 +7,7 @@ import dev.timonso.noisegate.core.ChatTab
 import dev.timonso.noisegate.core.Counters
 import dev.timonso.noisegate.core.FilterRule
 import dev.timonso.noisegate.core.NoisegateConfig
-import dev.timonso.noisegate.core.PatternMatcher
+import dev.timonso.noisegate.core.PatternSet
 import dev.timonso.noisegate.core.RuleAction
 import dev.timonso.noisegate.core.Timestamp
 import net.minecraft.client.gui.screens.ConfirmLinkScreen
@@ -112,7 +112,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
                 text("rules.invalid").string
             }
             val spaceForButtons = ACTIONS_WIDTH + ToggleButton.WIDTH + 8
-            drawRow(y, Icon.of(rule.action), { color }, rule.name.ifBlank { rule.pattern }, summary, spaceForButtons, rule.pattern)
+            drawRow(y, Icon.of(rule.action), { color }, rule.label, summary, spaceForButtons, shownPatterns(rule.patterns))
 
             addListActions(config.rules, index, y, right - spaceForButtons) { editRule(index) }
             add(
@@ -124,7 +124,13 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     }
 
     private fun isValid(rule: FilterRule): Boolean =
-        PatternMatcher.compile(rule.pattern, rule.mode, playerName = Noisegate.playerName) != null
+        PatternSet(rule.patterns, rule.mode, playerName = Noisegate.playerName).isValid
+
+    /** The first pattern and how many more there are. */
+    private fun shownPatterns(patterns: List<String>): String {
+        val first = patterns.firstOrNull().orEmpty()
+        return if (patterns.size > 1) "+${patterns.size - 1}  $first" else first
+    }
 
     private fun editRule(index: Int?) {
         val draft = index?.let { config.rules[it].copy() } ?: FilterRule()
@@ -163,12 +169,12 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
             add(text(if (isWindow) "tabs.window" else "editor.tab_only").string)
             add(text("scope.${tab.scope.name.lowercase()}").string)
             if (tab.onlyHighlighted) add(text("tabs.only_highlighted").string)
-            if (tab.pattern.isNotBlank() && !showsPatterns) add("\"${tab.pattern}\"")
+            if (tab.patterns.isNotEmpty() && !showsPatterns) add("\"${shownPatterns(tab.patterns)}\"")
         }
         val spaceForButtons = ACTIONS_WIDTH + ToggleButton.WIDTH + 8
         val icon = if (isWindow) Icon.WINDOW else Icon.TABS
         val color = if (tab.enabled) Theme.opaque(tab.color) else Theme.TEXT_MUTED
-        drawRow(y, icon, { color }, tab.name, summary.joinToString(" · "), spaceForButtons, tab.pattern)
+        drawRow(y, icon, { color }, tab.name, summary.joinToString(" · "), spaceForButtons, shownPatterns(tab.patterns))
 
         addListActions(config.tabs, index, y, right - spaceForButtons) { editTab(index) }
         add(
@@ -306,7 +312,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     }
 
     private fun ruleBars(counters: Counters): List<Bar> = counters.rules.map { (name, count) ->
-        val rule = config.rules.firstOrNull { it.name.ifBlank { it.pattern } == name }
+        val rule = config.rules.firstOrNull { it.label == name }
         val color = when (rule?.action) {
             RuleAction.HIDE -> Theme.DANGER
             RuleAction.HIGHLIGHT -> Theme.opaque(rule.color)

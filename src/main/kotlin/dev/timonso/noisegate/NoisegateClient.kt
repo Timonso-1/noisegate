@@ -6,6 +6,7 @@ import dev.timonso.noisegate.chat.ChatTabs
 import dev.timonso.noisegate.chat.ChatWindows
 import dev.timonso.noisegate.chat.MessagePipeline
 import dev.timonso.noisegate.gui.ChatTabBar
+import dev.timonso.noisegate.gui.MessageMenu
 import dev.timonso.noisegate.gui.NoisegateScreen
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
@@ -37,6 +38,10 @@ object NoisegateClient : ClientModInitializer {
         ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
             if (screen is ChatScreen) {
                 ChatTabBar.addTo(screen)
+                val menu = MessageMenu(screen)
+                ScreenMouseEvents.allowMouseClick(screen).register { _, event ->
+                    menu.allowClick(event.x(), event.y(), event.button())
+                }
                 // Returning false keeps the normal chat from scrolling as well.
                 ScreenMouseEvents.allowMouseScroll(screen).register { _, x, y, _, amount ->
                     !ChatWindows.scrollAt(x, y, amount.toInt() * SCROLLED_LINES)

@@ -2,6 +2,7 @@ package dev.timonso.noisegate.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.timonso.noisegate.Noisegate
+import dev.timonso.noisegate.chat.ChatActions
 import dev.timonso.noisegate.chat.ChatHistory
 import dev.timonso.noisegate.chat.ChatTabs
 import dev.timonso.noisegate.chat.ChatWindows
@@ -17,6 +18,7 @@ import dev.timonso.noisegate.core.RuleAction
 import dev.timonso.noisegate.core.WindowPlacement
 import dev.timonso.noisegate.gui.LayoutScreen
 import dev.timonso.noisegate.gui.NoisegateScreen
+import dev.timonso.noisegate.gui.PatternListScreen
 import dev.timonso.noisegate.gui.RuleEditorScreen
 import dev.timonso.noisegate.gui.TabEditorScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -53,6 +55,7 @@ class NoisegateGameTest : FabricClientGameTest {
             checkWindows(context)
             checkTimestamps(context)
             checkPlayerHeads(context)
+            checkMessageMenu(context)
         }
     }
 
@@ -305,6 +308,52 @@ class NoisegateGameTest : FabricClientGameTest {
         checkEquals(true, changed.siblings.first().style.font is FontDescription.PlayerSprite)
     }
 
+    /** A right click on the newest message of Minecraft's own chat, and hiding a player. */
+    private fun checkMessageMenu(context: ClientGameTestContext) {
+        context.onClient { client ->
+            Noisegate.config.mainChat = null
+            Noisegate.config.tabs.clear()
+            Noisegate.saveAndApply()
+            client.gui.hud.chat.clearMessages(true)
+            client.gui.hud.chat.addPlayerMessage(Component.literal("<Alex> an older message"), null, null)
+            client.gui.hud.chat.addServerSystemMessage(Component.literal("copy this line"))
+        }
+        context.setScreen { ChatScreen("", false) }
+        context.waitTicks(3)
+        val height = context.fromClient { it.gui.screen()!!.height }
+        clickAt(context, 30.0, height - 44.0, InputConstants.MOUSE_BUTTON_RIGHT)
+        context.takeScreenshot("menu")
+        clickButton(context, "Copy")
+        checkEquals("copy this line", context.fromClient { it.keyboardHandler.clipboard })
+
+        context.onClient { client ->
+            ChatActions.hidePlayer("Alex")
+            checkEquals(1, FilterableChat.current().noisegateMessages().size)
+            client.gui.hud.chat.addPlayerMessage(Component.literal("<Alex> a new message"), null, null)
+            checkEquals(1, FilterableChat.current().noisegateMessages().size)
+        }
+
+        // The title of the moved main chat names the selected tab.
+        context.onClient { client ->
+            Noisegate.config.mainChat = WindowPlacement(0.0, 0.5, 200, 8)
+            Noisegate.config.tabs += ChatTab(name = "Spam", pattern = "spam", morePatterns = listOf("gg"))
+            Noisegate.saveAndApply()
+            checkEquals("Chat", ChatWindows.mainTitle.orEmpty())
+            ChatTabs.select(1)
+            checkEquals("Spam", ChatWindows.mainTitle.orEmpty())
+        }
+        context.setScreen { ChatScreen("", false) }
+        context.waitTicks(2)
+        context.takeScreenshot("tab-title")
+
+        context.setScreen {
+            PatternListScreen(NoisegateScreen(null), listOf("gg", "("), Component.literal("gg"), { it != "(" }) {}
+        }
+        context.waitTicks(2)
+        capture(context, "patterns")
+        context.setScreen { null }
+    }
+
     /** Takes a screenshot and makes sure that no buttons overlap or leave the window. */
     private fun capture(context: ClientGameTestContext, name: String) {
         context.takeScreenshot(name)
@@ -336,11 +385,11 @@ class NoisegateGameTest : FabricClientGameTest {
     }
 
     /** Clicks at a position in GUI pixels. */
-    private fun clickAt(context: ClientGameTestContext, x: Double, y: Double) {
+    private fun clickAt(context: ClientGameTestContext, x: Double, y: Double, button: Int = InputConstants.MOUSE_BUTTON_LEFT) {
         val scale = context.fromClient { it.window.guiScale.toDouble() }
         context.input.setCursorPos(x * scale, y * scale)
         context.waitTick()
-        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.input.pressMouse(button)
         context.waitTicks(2)
     }
 

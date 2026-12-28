@@ -137,5 +137,12 @@
   "noisegate.stats.mentions": "Mentions",
   "noisegate.stats.rules": "Rules",
   "noisegate.stats.chats": "Chats",
-  "noisegate.stats.empty": "Nothing yet"
+  "noisegate.stats.empty": "Nothing yet",
+  "noisegate.menu.copy": "Copy",
+  "noisegate.menu.rule": "Make a rule",
+  "noisegate.menu.hide_player": "Hide %s",
+  "noisegate.menu.rule_name": "Player: %s",
+  "noisegate.patterns.title": "Patterns",
+  "noisegate.patterns.add": "Pattern",
+  "noisegate.patterns.info": "One of them has to match"
 }

@@ -34,7 +34,7 @@ class TabEditorScreen(
             updateSaveButton()
         }
         addChoices(nextRow("editor.messages"), "scope", MessageScope.entries, tab.scope, ".short") { tab.scope = it }
-        addInput(fieldLeft, nextRow("editor.pattern"), fieldWidth, fieldHeight, text("editor.pattern"), tab.pattern, exampleFor(tab.mode)) {
+        addPatternRow(tab.pattern, exampleFor(tab.mode), { tab.patterns }, tab::replacePatterns, ::isValidPattern) {
             tab.pattern = it
             updateResult()
         }
@@ -77,12 +77,17 @@ class TabEditorScreen(
         }
     }
 
-    private fun isPatternValid(): Boolean =
-        tab.pattern.isBlank() || PatternMatcher.compile(tab.pattern, tab.mode, playerName = Noisegate.playerName) != null
+    private fun isValidPattern(pattern: String): Boolean =
+        PatternMatcher.compile(pattern, tab.mode, playerName = Noisegate.playerName) != null
+
+    private fun isPatternValid(): Boolean = tab.patterns.all(::isValidPattern)
 
     override fun canSave(): Boolean = tab.name.isNotBlank() && isPatternValid()
 
-    override fun save() = onSave(tab)
+    override fun save() {
+        tab.replacePatterns(tab.patterns)
+        onSave(tab)
+    }
 
     override fun drawAboveWidgets(graphics: GuiGraphicsExtractor) {
         val color = if (isPatternValid()) Theme.ACCENT else Theme.DANGER

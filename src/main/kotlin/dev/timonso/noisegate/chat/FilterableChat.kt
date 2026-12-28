@@ -8,6 +8,9 @@ interface FilterableChat {
     /** All stored messages, newest first. */
     fun noisegateMessages(): MutableList<GuiMessage>
 
+    /** The message under the mouse in Minecraft's own open chat. */
+    fun noisegateMessageAt(x: Double, y: Double): GuiMessage?
+
     /** Rebuilds the visible lines from the stored messages. */
     fun noisegateRefresh()
 

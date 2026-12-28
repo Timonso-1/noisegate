@@ -2,9 +2,6 @@ package dev.timonso.noisegate.core
 
 /** Recognises what concerns the player. */
 object OwnActivity {
-    /** Ends the part of a message that names the sender, such as "<Steve>", "Steve:" or "Steve >>". Not the "->" of private messages. */
-    private val SENDER_END = Regex(">>|:|(?<!-)>")
-
     private val WHISPER_COMMANDS = setOf("msg", "tell", "w", "whisper", "pm")
     private val REPLY_COMMANDS = setOf("r", "reply")
 
@@ -14,11 +11,8 @@ object OwnActivity {
      */
     fun isMention(text: String, name: String): Boolean {
         if (name.isEmpty()) return false
-        // Some servers put ">>" in front of the whole line, such as ">> TEAM | Steve >> hi".
-        val message = text.trimStart().removePrefix(">>")
-        val sender = SENDER_END.find(message) ?: return false
-        val word = Regex("(?<![A-Za-z0-9_])${Regex.escape(name)}(?![A-Za-z0-9_])", RegexOption.IGNORE_CASE)
-        return word.containsMatchIn(message.substring(sender.range.last + 1))
+        val written = Sender.split(text)?.second ?: return false
+        return Sender.word(name).containsMatchIn(written)
     }
 
     /** Whether a command without its slash sends a private message. */

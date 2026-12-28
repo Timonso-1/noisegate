@@ -137,5 +137,12 @@
   "noisegate.stats.mentions": "Erwähnungen",
   "noisegate.stats.rules": "Regeln",
   "noisegate.stats.chats": "Chats",
-  "noisegate.stats.empty": "Noch nichts"
+  "noisegate.stats.empty": "Noch nichts",
+  "noisegate.menu.copy": "Kopieren",
+  "noisegate.menu.rule": "Als Regel",
+  "noisegate.menu.hide_player": "%s ausblenden",
+  "noisegate.menu.rule_name": "Spieler: %s",
+  "noisegate.patterns.title": "Muster",
+  "noisegate.patterns.add": "Muster",
+  "noisegate.patterns.info": "Eines davon muss passen"
 }
