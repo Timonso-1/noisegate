@@ -185,6 +185,13 @@ public abstract class ChatComponentMixin implements FilterableChat {
         return this.trimmedMessages.get(this.chatScrollbarPos + line).parent();
     }
 
+    /** Much cheaper than rebuilding all lines, which matters with a long history. */
+    @Override
+    public void noisegateRemove(int index) {
+        GuiMessage removed = this.allMessages.remove(index);
+        this.trimmedMessages.removeIf(line -> line.parent() == removed);
+    }
+
     @Override
     public void noisegateRefresh() {
         this.refreshTrimmedMessages();

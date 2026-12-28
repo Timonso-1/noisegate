@@ -2,7 +2,6 @@ package dev.timonso.noisegate.gui
 
 import dev.timonso.noisegate.Noisegate
 import dev.timonso.noisegate.Noisegate.text
-import dev.timonso.noisegate.config.ShareCode
 import dev.timonso.noisegate.chat.FilterLog
 import dev.timonso.noisegate.core.ChatTab
 import dev.timonso.noisegate.core.Counters
@@ -33,7 +32,6 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     private var maxScroll = 0
     private var showsToday = true
     private var confirmsReset = false
-    private var importResult: Component? = null
 
     private val config get() = Noisegate.config
     private val listTop: Int get() = top + HEADER_HEIGHT + 24
@@ -93,6 +91,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     }
 
     override fun drawAboveWidgets(graphics: GuiGraphicsExtractor) {
+        super.drawAboveWidgets(graphics)
         // A new page fades in from the colour of the panel.
         val passed = (System.nanoTime() - pageChanged) / 1_000_000f
         if (passed < FADE_MILLIS) {
@@ -255,7 +254,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
             val icon = if (entry.hidden) Icon.HIDE else Icon.CENSOR
             val details = "${entry.time.format(CLOCK)} · ${entry.rules.joinToString()}"
             drawRow(y, icon, { if (entry.hidden) Theme.DANGER else Theme.ACCENT }, entry.text.replace('\n', ' '), details, 24)
-            addIconButton(right - 21, y + 6, Icon.COPY, text("log.copy")) { minecraft.keyboardHandler.clipboard = entry.text }
+            addIconButton(right - 21, y + 6, Icon.COPY, text("log.copy")) { CopyNotice.copy(entry.text, right - 13, y + 6) }
                 .withTooltip(Component.literal(entry.text))
         }
     }
@@ -430,8 +429,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
                 add(switchOption("timestamp_seconds", Icon.TIMER, config.timestampSeconds) { timestampSeconds = !timestampSeconds })
                 add(Option("timestamp_color", Icon.COLOR, addControl = ::addTimestampColor))
             }
-            add(shareOption("export", Icon.COPY, null, ::exportSettings))
-            add(shareOption("import", Icon.ADD, importResult, ::importSettings))
+            add(shareOption())
         }
         forEachVisible(options) { _, option, y ->
             val info = if (option.key == "timestamp_color") "" else (option.info ?: text("options.${option.key}.info")).string
@@ -457,26 +455,11 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         }
     }
 
-    private fun shareOption(key: String, icon: Icon, info: Component?, action: () -> Unit) = Option(key, icon, info = info) { y ->
-        val label = text("options.$key.button")
+    /** Opens the screen for export and import. */
+    private fun shareOption() = Option("share", Icon.COPY) { y ->
+        val label = text("options.share.button")
         val buttonWidth = FlatButton.widthFor(label)
-        add(FlatButton(right - buttonWidth - 5, y + 6, buttonWidth, 16, label) { action() })
-    }
-
-    private fun exportSettings() {
-        minecraft.keyboardHandler.clipboard = ShareCode.encode(config)
-    }
-
-    private fun importSettings() {
-        val shared = ShareCode.decode(minecraft.keyboardHandler.clipboard)
-        importResult = if (shared == null) {
-            text("options.import.invalid")
-        } else {
-            val added = ShareCode.addTo(config, shared)
-            Noisegate.saveAndApply()
-            text("options.import.done", added.rules, added.tabs)
-        }
-        rebuildWidgets()
+        add(FlatButton(right - buttonWidth - 5, y + 6, buttonWidth, 16, label) { minecraft.gui.setScreen(ShareScreen(this)) })
     }
 
     private fun addMergeWindow(y: Int) {

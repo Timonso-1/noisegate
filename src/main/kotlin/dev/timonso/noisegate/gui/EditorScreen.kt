@@ -24,15 +24,20 @@ abstract class EditorScreen(title: Component, private val icon: Icon, parent: Sc
         first: String, example: Component, all: () -> List<String>, replaceAll: (List<String>) -> Unit,
         isValid: (String) -> Boolean, onFirst: (String) -> Unit,
     ) {
-        val y = nextRow("editor.pattern")
-        val count = all().size
-        val label = Component.literal(if (count > 1) "$count" else "")
-        val listWidth = if (count > 1) FlatButton.widthFor(label, hasIcon = true) else fieldHeight + 4
+        val patterns = all()
+        val several = patterns.size > 1
+        // With several patterns the field is only the first one of them, so both say how many there are.
+        val rowLabel = if (several) text("editor.pattern.first", patterns.size) else text("editor.pattern")
+        val y = nextRow("editor.pattern", rowLabel)
+        val label = if (several) text("patterns.count", patterns.size) else text("patterns.add")
+        val icon = if (several) Icon.LOG else Icon.ADD
+        val listWidth = FlatButton.widthFor(label, hasIcon = true)
         addInput(fieldLeft, y, fieldWidth - listWidth - 3, fieldHeight, text("editor.pattern"), first, example, onFirst)
-        val button = FlatButton(right - listWidth, y, listWidth, fieldHeight, label, Icon.ADD) {
+        val button = FlatButton(right - listWidth, y, listWidth, fieldHeight, label, icon) {
             minecraft.gui.setScreen(PatternListScreen(this, all(), example, isValid, replaceAll))
         }
-        add(button.withTooltip(text("patterns.title")))
+        val tooltip = if (several) text("patterns.others", patterns.drop(1).joinToString(", ")) else text("patterns.add.info")
+        add(button.withTooltip(tooltip))
     }
 
     protected open val iconColor: Int get() = Theme.ACCENT
@@ -66,9 +71,9 @@ abstract class EditorScreen(title: Component, private val icon: Icon, parent: Sc
     }
 
     /** Starts the next line of the form and returns its y position. */
-    protected fun nextRow(labelKey: String): Int {
+    protected fun nextRow(labelKey: String, label: Component = text(labelKey)): Int {
         val y = top + 31 + row++ * rowHeight
-        drawText(text(labelKey).string, left, y + (fieldHeight - 8) / 2, Theme.TEXT_MUTED, LABEL_WIDTH - 4)
+        drawText(label.string, left, y + (fieldHeight - 8) / 2, Theme.TEXT_MUTED, LABEL_WIDTH - 4)
         return y
     }
 

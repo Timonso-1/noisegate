@@ -36,7 +36,7 @@ class MessageMenu(private val screen: ChatScreen) {
 
     private fun open(x: Int, y: Int, message: String) {
         val items = buildList {
-            add(Item(text("menu.copy"), Icon.COPY) { Minecraft.getInstance().keyboardHandler.clipboard = message })
+            add(Item(text("menu.copy"), Icon.COPY) { CopyNotice.copy(message, x, y) })
             add(Item(text("menu.rule"), Icon.RULES) { createRule(message) })
             ChatActions.sendersOf(message).forEach { name ->
                 add(Item(text("menu.hide_player", name), Icon.HIDE) { ChatActions.hidePlayer(name) })

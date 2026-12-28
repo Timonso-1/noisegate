@@ -19,6 +19,8 @@ import dev.timonso.noisegate.core.WindowPlacement
 import dev.timonso.noisegate.gui.LayoutScreen
 import dev.timonso.noisegate.gui.NoisegateScreen
 import dev.timonso.noisegate.gui.SearchScreen
+import dev.timonso.noisegate.gui.ShareScreen
+import dev.timonso.noisegate.config.ShareCode
 import dev.timonso.noisegate.gui.PatternListScreen
 import dev.timonso.noisegate.gui.RuleEditorScreen
 import dev.timonso.noisegate.gui.TabEditorScreen
@@ -374,6 +376,10 @@ class NoisegateGameTest : FabricClientGameTest {
             Noisegate.config.mainChat = WindowPlacement(0.0, 0.5, 200, 8)
             Noisegate.saveAndApply()
             checkEquals(150, fill())
+
+            // A repeated message takes the place of the old one without rebuilding the chat.
+            repeat(2) { client.gui.hud.chat.addServerSystemMessage(Component.literal("said twice")) }
+            checkEquals(151, FilterableChat.current().noisegateMessages().size)
         }
         context.setScreen { ChatScreen("", false) }
         context.waitTicks(2)
@@ -436,6 +442,17 @@ class NoisegateGameTest : FabricClientGameTest {
         context.setScreen { SearchScreen(null) }
         context.waitTicks(2)
         context.takeScreenshot("search")
+
+        // Export with everything chosen, then import the same again: nothing is new.
+        context.setScreen { ShareScreen(null) }
+        context.waitTicks(2)
+        capture(context, "export")
+        clickButton(context, "Copy")
+        val shared = context.fromClient { ShareCode.decode(it.keyboardHandler.clipboard) }
+        checkEquals(1, shared?.tabs?.size)
+        clickButton(context, "Import")
+        context.waitTicks(2)
+        capture(context, "import")
         context.setScreen { null }
 
         context.onClient {

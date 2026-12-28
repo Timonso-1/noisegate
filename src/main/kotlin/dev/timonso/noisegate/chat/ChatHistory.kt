@@ -23,7 +23,7 @@ class ShownMessage(
 /** The latest messages, oldest first. Fills new chat windows and the preview in the editor. */
 object ChatHistory {
     private const val MAX_MESSAGES = 500
-    private const val LONG_HISTORY = 2000
+    private const val LONG_HISTORY = 16_384
     private val stored = ArrayDeque<ShownMessage>()
 
     val messages: List<ShownMessage> get() = stored

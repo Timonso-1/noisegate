@@ -11,6 +11,9 @@ interface FilterableChat {
     /** The message under the mouse in Minecraft's own open chat. */
     fun noisegateMessageAt(x: Double, y: Double): GuiMessage?
 
+    /** Takes one message out of [noisegateMessages] and its lines out of the chat. */
+    fun noisegateRemove(index: Int)
+
     /** Rebuilds the visible lines from the stored messages. */
     fun noisegateRefresh()
 

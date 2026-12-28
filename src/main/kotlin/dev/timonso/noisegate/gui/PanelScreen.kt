@@ -106,6 +106,8 @@ abstract class PanelScreen(title: Component, protected val parent: Screen?) : Ve
         drawings.forEach { it(graphics) }
     }
 
+    override fun drawAboveWidgets(graphics: GuiGraphicsExtractor) = CopyNotice.draw(graphics, width)
+
     override fun onClose() {
         minecraft.gui.setScreen(parent)
     }
