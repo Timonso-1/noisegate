@@ -9,8 +9,12 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 
-/** Choose which rules and tabs go into a code, or which ones are taken from the code in the clipboard. */
-class ShareScreen(parent: Screen?) : PanelScreen(text("share.title"), parent) {
+/**
+ * Choose which rules and tabs go into a code, or which ones are taken from the code in the clipboard.
+ * With [from] they are taken from that profile instead.
+ */
+class ShareScreen(parent: Screen?, private val from: String? = null) :
+    PanelScreen(if (from == null) text("share.title") else text("share.from", from), parent) {
 
     /** One line of the list: a rule or a tab. */
     private class Entry(val rule: FilterRule?, val tab: ChatTab?, val isNew: Boolean) {
@@ -31,7 +35,12 @@ class ShareScreen(parent: Screen?) : PanelScreen(text("share.title"), parent) {
     private val listTop: Int get() = top + HEADER_HEIGHT + 24
 
     init {
-        showExport()
+        if (from == null) {
+            showExport()
+        } else {
+            val content = Noisegate.contentOf(from)
+            showImport(ShareCode.Shared(content.rules, content.tabs))
+        }
     }
 
     private fun showExport() {
@@ -54,8 +63,12 @@ class ShareScreen(parent: Screen?) : PanelScreen(text("share.title"), parent) {
 
     override fun build() {
         drawHeader(title.string)
-        addModeButtons()
-        val info = message ?: text(if (importing) "share.import.info" else "share.export.info")
+        if (from == null) addModeButtons()
+        val info = message ?: when {
+            from != null -> text("share.from.info", Noisegate.profile)
+            importing -> text("share.import.info")
+            else -> text("share.export.info")
+        }
         drawText(info.string, left, top + HEADER_HEIGHT + 9, Theme.TEXT_MUTED)
 
         val rows = ((bottom - 30 - listTop) / ROW).coerceAtLeast(1)

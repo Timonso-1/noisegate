@@ -3,7 +3,7 @@ package dev.timonso.noisegate
 import dev.timonso.noisegate.chat.ChatTabs
 import dev.timonso.noisegate.chat.ChatWindows
 import dev.timonso.noisegate.config.ConfigStore
-import dev.timonso.noisegate.config.ServerProfiles
+import dev.timonso.noisegate.config.Profiles
 import dev.timonso.noisegate.config.StatisticsStore
 import dev.timonso.noisegate.core.Counters
 import dev.timonso.noisegate.core.FilterEngine
@@ -22,16 +22,23 @@ object Noisegate {
     const val MOD_ID = "noisegate"
     val LOGGER: Logger = LoggerFactory.getLogger("Noisegate")
 
-    private val globalStore = ConfigStore(FabricLoader.getInstance().configDir.resolve("$MOD_ID.json"))
-    private val profiles = ServerProfiles(FabricLoader.getInstance().configDir.resolve("$MOD_ID-servers"))
-    private var store = globalStore
+    private val configFolder = FabricLoader.getInstance().configDir
+    private val profiles = Profiles(
+        configFolder.resolve("$MOD_ID.json"),
+        configFolder.resolve("$MOD_ID-profiles"),
+        configFolder.resolve("$MOD_ID-profiles.json"),
+    ).also { it.adopt(configFolder.resolve("$MOD_ID-servers")) }
+    private var store = ConfigStore(profiles.fileFor(Profiles.STANDARD))
 
     /** The address of the server the player is on, or null in singleplayer and in the menus. */
     var server: String? = null
         private set
 
-    /** Whether this server has settings of its own, which then are the ones in [config]. */
-    val hasProfile: Boolean get() = server?.let(profiles::exists) == true
+    /** The name of the profile whose settings are in [config]. */
+    var profile = Profiles.STANDARD
+        private set
+
+    val profileNames: List<String> get() = profiles.names()
 
     var config = NoisegateConfig()
         private set
@@ -46,24 +53,46 @@ object Noisegate {
 
     val playerName: String get() = Minecraft.getInstance().user.name
 
-    /** Reads the config file again and applies it. */
+    /** Reads the file of the profile again and applies it. */
     fun reload() {
-        store = server?.takeIf(profiles::exists)?.let { ConfigStore(profiles.fileFor(it)) } ?: globalStore
+        profile = profiles.activeOn(server)
+        store = ConfigStore(profiles.fileFor(profile))
         config = store.load()
         rebuild()
     }
 
-    /** Switches to the settings that belong to the server, or back to the general ones. */
+    /** Switches to the profile that was last chosen for the server. */
     fun enterServer(address: String?) {
         server = address
         reload()
     }
 
-    fun useProfile(wanted: Boolean) {
-        val address = server ?: return
-        if (wanted) profiles.create(address, config) else profiles.remove(address)
+    /** Chooses a profile for the current server, which remembers it. */
+    fun useProfile(name: String) {
+        profiles.choose(server, name)
         reload()
     }
+
+    /** Creates a copy of the current settings and switches to it. False if the name cannot be used. */
+    fun createProfile(name: String): Boolean {
+        val created = profiles.create(name, config) ?: return false
+        useProfile(created)
+        return true
+    }
+
+    fun renameProfile(name: String, newName: String): Boolean {
+        profiles.rename(name, newName) ?: return false
+        reload()
+        return true
+    }
+
+    fun deleteProfile(name: String) {
+        profiles.delete(name)
+        reload()
+    }
+
+    /** The settings of a profile, read from its file. */
+    fun contentOf(name: String): NoisegateConfig = ConfigStore(profiles.fileFor(name)).load()
 
     /** Writes the config without applying it, for changes that already are in effect. */
     fun save() = store.save(config)

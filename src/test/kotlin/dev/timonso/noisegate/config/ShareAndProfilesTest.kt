@@ -31,17 +31,58 @@ class ShareAndProfilesTest {
         listOf("", "hello", "NG1:", "NG1:hello", "NG1:!!!").forEach { assertNull(ShareCode.decode(it), it) }
     }
 
+    private val folder = Files.createTempDirectory("noisegate")
+
+    private fun profiles() =
+        Profiles(folder.resolve("noisegate.json"), folder.resolve("profiles"), folder.resolve("choices.json"))
+
     @Test
-    fun `a profile comes back after it was switched off`() {
-        val profiles = ServerProfiles(Files.createTempDirectory("noisegate"))
-        profiles.create("Play.Example.net:25565", NoisegateConfig(timestamps = true))
-        assertTrue(profiles.exists("play.example.net"))
+    fun `every server remembers its profile and others get the standard one`() {
+        val profiles = profiles()
+        assertEquals("CC", profiles.create("CC", NoisegateConfig(timestamps = true)))
+        profiles.choose("Play.Example.net:25565", "CC")
 
-        profiles.remove("play.example.net")
-        assertFalse(profiles.exists("play.example.net"))
+        assertEquals("CC", profiles().activeOn("play.example.net"))
+        assertEquals(Profiles.STANDARD, profiles.activeOn("other.net"))
+        assertEquals(Profiles.STANDARD, profiles.activeOn(null))
+        assertTrue(ConfigStore(profiles.fileFor("CC")).load().timestamps)
+    }
 
-        profiles.create("play.example.net", NoisegateConfig())
-        assertTrue(ConfigStore(profiles.fileFor("play.example.net")).load().timestamps)
+    @Test
+    fun `names are unique and safe for files`() {
+        val profiles = profiles()
+        profiles.create("CC", NoisegateConfig())
+        assertNull(profiles.create("cc", NoisegateConfig()))
+        assertNull(profiles.create("standard", NoisegateConfig()))
+        assertNull(profiles.create(" .. ", NoisegateConfig()))
+        assertNull(profiles.create("con", NoisegateConfig()))
+        assertEquals("a_b", profiles.create("a/b", NoisegateConfig()))
+        assertEquals(listOf(Profiles.STANDARD, "a_b", "CC"), profiles.names())
+    }
+
+    @Test
+    fun `renaming keeps the choice and deleting falls back to the standard profile`() {
+        val profiles = profiles()
+        profiles.create("CC", NoisegateConfig())
+        profiles.choose("example.net", "CC")
+
+        assertEquals("Survival", profiles.rename("CC", "Survival"))
+        assertEquals("Survival", profiles.activeOn("example.net"))
+
+        profiles.delete("Survival")
+        assertEquals(Profiles.STANDARD, profiles.activeOn("example.net"))
+        assertEquals(listOf(Profiles.STANDARD), profiles.names())
+    }
+
+    @Test
+    fun `server files of earlier versions become profiles`() {
+        val old = folder.resolve("servers")
+        ConfigStore(old.resolve("example.net.json")).save(NoisegateConfig(timestamps = true))
+        val profiles = profiles()
+        profiles.adopt(old)
+
+        assertEquals("example.net", profiles.activeOn("example.net"))
+        assertTrue(ConfigStore(profiles.fileFor("example.net")).load().timestamps)
     }
 
     @Test

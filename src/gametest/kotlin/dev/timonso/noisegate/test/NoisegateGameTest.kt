@@ -22,6 +22,7 @@ import dev.timonso.noisegate.gui.SearchScreen
 import dev.timonso.noisegate.gui.ShareScreen
 import dev.timonso.noisegate.config.ShareCode
 import dev.timonso.noisegate.gui.PatternListScreen
+import dev.timonso.noisegate.gui.ProfilesScreen
 import dev.timonso.noisegate.gui.RuleEditorScreen
 import dev.timonso.noisegate.gui.TabEditorScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -457,15 +458,26 @@ class NoisegateGameTest : FabricClientGameTest {
 
         context.onClient {
             Noisegate.enterServer("example.org")
-            Noisegate.useProfile(true)
+            check(Noisegate.createProfile("Test")) { "The profile was not created" }
             Noisegate.config.tabs.clear()
             Noisegate.saveAndApply()
             Noisegate.enterServer(null)
+            checkEquals("Standard", Noisegate.profile)
             checkEquals(1, Noisegate.config.tabs.size)
             Noisegate.enterServer("example.org")
+            checkEquals("Test", Noisegate.profile)
             checkEquals(0, Noisegate.config.tabs.size)
-            Noisegate.useProfile(false)
-            checkEquals(1, Noisegate.config.tabs.size)
+        }
+        context.setScreen { ProfilesScreen(null) }
+        context.waitTicks(2)
+        capture(context, "profiles")
+        clickButton(context, "Take")
+        context.waitTicks(2)
+        capture(context, "take-over")
+        context.setScreen { null }
+        context.onClient {
+            Noisegate.deleteProfile("Test")
+            checkEquals("Standard", Noisegate.profile)
             Noisegate.enterServer(null)
             Noisegate.config.tabs.clear()
             Noisegate.config.layoutLocked = false

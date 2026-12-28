@@ -107,7 +107,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         graphics.fill(lineX + 1, top + HEADER_HEIGHT - 1, lineX + lineWidth - 1, top + HEADER_HEIGHT + 1, Theme.GOLD)
     }
 
-    /** The author, the server whose profile is in use and the button to close. */
+    /** The author, the profile in use and the button to close. */
     private fun buildFooter() {
         val y = bottom - 22
         val author = text("author")
@@ -117,10 +117,13 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
                 ConfirmLinkScreen.confirmLinkNow(this, GITHUB, true)
             },
         )
-        val server = Noisegate.server
-        if (server != null && Noisegate.hasProfile) {
-            drawText(server, left + authorWidth + 4, y + 4, Theme.GOLD, contentWidth - authorWidth - 80)
-        }
+        val profile = text("profiles.button", Noisegate.profile)
+        val profileWidth = FlatButton.widthFor(profile).coerceAtMost(contentWidth - authorWidth - 74)
+        add(
+            FlatButton(left + authorWidth, y, profileWidth, 16, profile) {
+                minecraft.gui.setScreen(ProfilesScreen(this))
+            },
+        ).withTooltip(text("profiles.title"))
         add(FlatButton(right - 70, y, 70, 16, CommonComponents.GUI_DONE, onClick = ::onClose))
     }
 
@@ -495,20 +498,12 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         }
     }
 
-    /** Settings of their own for the server the player is on. */
     private fun profileOption(): Option {
-        val server = Noisegate.server
-        val active = Noisegate.hasProfile
-        val info = if (server == null) text("options.profile.no_server") else text("options.profile.info", server)
-        return Option("profile", Icon.LINK, active, info) { y ->
-            if (server != null) {
-                add(
-                    ToggleButton(right - ToggleButton.WIDTH - 5, y + 8, text("options.profile"), { active }) {
-                        Noisegate.useProfile(!active)
-                        rebuildWidgets()
-                    },
-                )
-            }
+        val label = text("options.profile.button")
+        val width = FlatButton.widthFor(label)
+        val info = text("options.profile.info", Noisegate.profile)
+        return Option("profile", Icon.LINK, info = info, reserved = width + 12) { y ->
+            add(FlatButton(right - width - 5, y + 6, width, 16, label) { minecraft.gui.setScreen(ProfilesScreen(this)) })
         }
     }
 
