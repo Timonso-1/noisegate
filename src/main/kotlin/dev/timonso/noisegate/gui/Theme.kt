@@ -25,6 +25,9 @@ object Theme {
     const val TEXT_MUTED = 0xFF9C9CA3.toInt()
     const val TEXT_DISABLED = 0xFF5A5A60.toInt()
 
+    /** The same colour, but invisible; the start of a fade. */
+    fun transparent(color: Int): Int = color and 0xFFFFFF
+
     /** Choices for highlight rules, without alpha. */
     val HIGHLIGHT_COLORS = listOf(0x2DD4BF, 0x60A5FA, 0xA78BFA, 0xF472B6, 0xF87171, 0xFB923C, 0xFACC15, 0x4ADE80)
 

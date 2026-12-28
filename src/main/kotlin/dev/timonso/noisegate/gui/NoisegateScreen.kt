@@ -11,6 +11,8 @@ import dev.timonso.noisegate.core.NoisegateConfig
 import dev.timonso.noisegate.core.PatternSet
 import dev.timonso.noisegate.core.RuleAction
 import dev.timonso.noisegate.core.Timestamp
+import dev.timonso.noisegate.core.mixColors
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.ConfirmLinkScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.CommonComponents
@@ -26,6 +28,8 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
 
     private var page = Page.RULES
     private var scroll = 0
+    private var pageChanged = 0L
+    private var selectedTab: HeaderTab? = null
     private var maxScroll = 0
     private var showsToday = true
     private var confirmsReset = false
@@ -74,16 +78,34 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         Page.entries.forEachIndexed { index, target ->
             val width = if (showsLabels) widths[index] else ICON_TAB_WIDTH
             val y = top + HEADER_HEIGHT - HeaderTab.HEIGHT + 1
-            add(
+            val tab = add(
                 HeaderTab(x, y, width, labels[index], target.icon, showsLabels, { page == target }) {
+                    if (page != target) pageChanged = System.nanoTime()
                     page = target
                     scroll = 0
                     confirmsReset = false
                     rebuildWidgets()
                 },
             )
+            if (page == target) selectedTab = tab
             x += width + TAB_GAP
         }
+    }
+
+    override fun drawAboveWidgets(graphics: GuiGraphicsExtractor) {
+        // A new page fades in from the colour of the panel.
+        val passed = (System.nanoTime() - pageChanged) / 1_000_000f
+        if (passed < FADE_MILLIS) {
+            graphics.fill(
+                panelLeft + 1, top + HEADER_HEIGHT + 1, panelLeft + panelWidth - 1, bottom - FOOTER_HEIGHT,
+                mixColors(Theme.PANEL, Theme.transparent(Theme.PANEL), passed / FADE_MILLIS),
+            )
+        }
+        // The line under the selected tab slides over to the new one.
+        val tab = selectedTab ?: return
+        val lineX = animations.towards("tabs:x", (tab.x - panelLeft).toFloat(), 60f).toInt() + panelLeft
+        val lineWidth = animations.towards("tabs:width", tab.width.toFloat(), 60f).toInt()
+        graphics.fill(lineX + 1, top + HEADER_HEIGHT - 1, lineX + lineWidth - 1, top + HEADER_HEIGHT + 1, Theme.GOLD)
     }
 
     /** The author, the server whose profile is in use and the button to close. */
@@ -560,6 +582,8 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
     private companion object {
         const val ROW_HEIGHT = 30
         const val TAB_GAP = 2
+        const val FADE_MILLIS = 160f
+        const val FOOTER_HEIGHT = 26
         const val ICON_TAB_WIDTH = 20
         const val ACTIONS_WIDTH = 68
         const val SAMPLE_WIDTH = 80

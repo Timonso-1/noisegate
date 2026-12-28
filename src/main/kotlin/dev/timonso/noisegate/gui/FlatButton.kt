@@ -1,6 +1,7 @@
 package dev.timonso.noisegate.gui
 
 import dev.timonso.noisegate.compat.VersionedButton
+import dev.timonso.noisegate.core.mixColors
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Tooltip
@@ -45,17 +46,24 @@ open class FlatButton(
     override fun draw(graphics: GuiGraphicsExtractor) {
         val on = isOn()
         val pointed = active && isPointedAt
+        val hover = animations.towards("button:$x:$y:${message.string}", pointed.asTarget())
         // Fill and border; quiet buttons only have them while the mouse is over them.
-        val look = when {
-            on -> Theme.CARD_HOVER to onColor
+        val (rest, hovered) = when {
+            on -> (Theme.CARD_HOVER to onColor).let { it to it }
             style == ButtonStyle.PRIMARY && active ->
-                (if (pointed) Theme.PRIMARY_HOVER else Theme.PRIMARY) to Theme.PRIMARY_BORDER
-            style == ButtonStyle.QUIET -> if (pointed) Theme.CARD_HOVER to Theme.BORDER_LIGHT else null
-            !active -> Theme.CARD to Theme.BORDER
-            pointed -> Theme.BUTTON_HOVER to Theme.TEXT
-            else -> Theme.BUTTON to Theme.BORDER_LIGHT
+                (Theme.PRIMARY to Theme.PRIMARY_BORDER) to (Theme.PRIMARY_HOVER to Theme.PRIMARY_BORDER)
+            style == ButtonStyle.QUIET ->
+                (Theme.transparent(Theme.CARD_HOVER) to Theme.transparent(Theme.BORDER_LIGHT)) to
+                    (Theme.CARD_HOVER to Theme.BORDER_LIGHT)
+            !active -> (Theme.CARD to Theme.BORDER).let { it to it }
+            else -> (Theme.BUTTON to Theme.BORDER_LIGHT) to (Theme.BUTTON_HOVER to Theme.TEXT)
         }
-        if (look != null) graphics.fillFramed(x, y, width, height, look.first, look.second)
+        if (style != ButtonStyle.QUIET || on || hover > 0f) {
+            graphics.fillFramed(
+                x, y, width, height,
+                mixColors(rest.first, hovered.first, hover), mixColors(rest.second, hovered.second, hover),
+            )
+        }
         drawContent(
             graphics,
             when {
@@ -110,9 +118,10 @@ class HeaderTab(
         val pointed = isHovered || isFocused
         // The selected tab is a little taller and lighter.
         val top = if (selected) y else y + 2
-        val fill = if (selected || pointed) Theme.CARD_HOVER else Theme.PANEL
+        val light = animations.towards("tab:${message.string}", (selected || pointed).asTarget())
+        val fill = mixColors(Theme.opaque(Theme.PANEL), Theme.CARD_HOVER, light)
         graphics.fillFramed(x, top, width, y + height - top, fill, if (selected) Theme.BORDER_LIGHT else Theme.BORDER)
-        val color = if (selected || pointed) Theme.TEXT else Theme.TEXT_MUTED
+        val color = mixColors(Theme.TEXT_MUTED, Theme.TEXT, light)
         if (showLabel) {
             val font = Minecraft.getInstance().font
             val text = font.shorten(message.string, width - 4)
@@ -134,10 +143,18 @@ class ToggleButton(x: Int, y: Int, label: Component, private val isOn: () -> Boo
     override fun draw(graphics: GuiGraphicsExtractor) {
         val on = isOn()
         val pointed = isHovered || isFocused
-        val track = if (on) (if (pointed) Theme.PRIMARY_HOVER else Theme.PRIMARY) else (if (pointed) Theme.BUTTON_HOVER else Theme.BUTTON)
-        graphics.fillFramed(x, y, width, height, track, if (on) Theme.PRIMARY_BORDER else Theme.BORDER_LIGHT)
-        val knobX = if (on) x + width - KNOB - 2 else x + 2
-        graphics.fillBox(knobX, y + 2, KNOB, KNOB, if (on) Theme.TEXT else Theme.TEXT_MUTED)
+        val key = "switch:$x:$y:${message.string}"
+        // How far the knob has moved to the right.
+        val moved = animations.towards(key, on.asTarget())
+        val hover = animations.towards("$key:hover", pointed.asTarget())
+        val off = mixColors(Theme.BUTTON, Theme.BUTTON_HOVER, hover)
+        val switchedOn = mixColors(Theme.PRIMARY, Theme.PRIMARY_HOVER, hover)
+        graphics.fillFramed(
+            x, y, width, height,
+            mixColors(off, switchedOn, moved), mixColors(Theme.BORDER_LIGHT, Theme.PRIMARY_BORDER, moved),
+        )
+        val knobX = x + 2 + ((width - KNOB - 4) * moved + 0.5f).toInt()
+        graphics.fillBox(knobX, y + 2, KNOB, KNOB, mixColors(Theme.TEXT_MUTED, Theme.TEXT, moved))
     }
 
     companion object {
