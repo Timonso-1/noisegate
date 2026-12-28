@@ -104,6 +104,11 @@ Requires Java 25.
 The code in `src/` is shared by all Minecraft versions. The folders `fabric-26.3` and `fabric-26.4` only contain
 the version numbers and the few classes that differ (`compat`).
 
+## Made with AI
+
+The code, the logo and the texts of this mod were created with Claude, an AI by Anthropic.
+The ideas, the decisions and the testing on real servers came from [Timonso](https://github.com/Timonso-1).
+
 ## License
 
 [GPL-3.0](LICENSE)
