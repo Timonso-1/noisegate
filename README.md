@@ -27,6 +27,16 @@
 
 Hover texts, links and colours of a message stay intact when a part of it is changed.
 
+## Screenshots
+
+Chat windows with their own filters and colours, placed freely on the screen (names of other players are covered):
+
+<img src="docs/screenshots/chat.png" alt="Minecraft with separate windows for team chat, private messages, joins, deaths and spam next to the main chat">
+
+The settings:
+
+<img src="docs/screenshots/settings.png" alt="Settings with a list of all chat windows, their patterns, colours and switches">
+
 ## Installation
 
 1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft 26.3 or 26.4.1.
@@ -103,6 +113,11 @@ Requires Java 25.
 
 The code in `src/` is shared by all Minecraft versions. The folders `fabric-26.3` and `fabric-26.4` only contain
 the version numbers and the few classes that differ (`compat`).
+
+## Made with AI
+
+The code, the logo and the texts of this mod were created with Claude, an AI by Anthropic.
+The ideas, the decisions and the testing on real servers came from [Timonso](https://github.com/Timonso-1).
 
 ## License
 
