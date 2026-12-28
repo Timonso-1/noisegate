@@ -49,6 +49,7 @@ class NoisegateGameTest : FabricClientGameTest {
             checkChatScreen(context)
             checkSettings(context)
             checkShortcuts(context)
+            checkSentMessages(context)
             checkWindows(context)
             checkTimestamps(context)
             checkPlayerHeads(context)
@@ -242,6 +243,31 @@ class NoisegateGameTest : FabricClientGameTest {
         context.input.pressKey(InputConstants.KEY_RETURN)
         context.waitForScreen(NoisegateScreen::class.java)
         context.setScreen { null }
+    }
+
+    /** The arrow keys pick an older message. They must not move the focus to the tabs, because then Enter presses a tab. */
+    private fun checkSentMessages(context: ClientGameTestContext) {
+        for (message in listOf("first message", "second message")) {
+            context.setScreen { ChatScreen("", false) }
+            context.input.typeChars(message)
+            context.waitTick()
+            context.input.pressKey(InputConstants.KEY_RETURN)
+            context.waitForScreen(null)
+        }
+
+        context.setScreen { ChatScreen("", false) }
+        context.waitTicks(2)
+        repeat(2) {
+            context.input.pressKey(InputConstants.KEY_UP)
+            context.waitTick()
+        }
+        context.onClient { client ->
+            val input = client.gui.screen()!!.children().filterIsInstance<EditBox>().first()
+            checkEquals("first message", input.value)
+            check(client.gui.screen()!!.focused === input) { "The input field lost the focus" }
+        }
+        context.input.pressKey(InputConstants.KEY_RETURN)
+        context.waitForScreen(null)
     }
 
     private fun checkTimestamps(context: ClientGameTestContext) = context.onClient { client ->
