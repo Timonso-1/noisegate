@@ -45,6 +45,9 @@ class FilterEngine(rules: List<FilterRule>, playerName: String = "") {
             matcher?.let { ActiveRule(rule, it) }
         }
 
+    /** A rule without a name is called by its pattern in the log and the statistics. */
+    private val FilterRule.label: String get() = name.ifBlank { pattern }
+
     fun evaluate(text: String, fromPlayer: Boolean): Verdict {
         val edits = mutableListOf<TextEdit>()
         val matched = mutableListOf<String>()
@@ -59,7 +62,7 @@ class FilterEngine(rules: List<FilterRule>, playerName: String = "") {
 
             when (rule.action) {
                 RuleAction.ALLOW -> break
-                RuleAction.HIDE -> return Verdict(hidden = true, sound = rule.sound, matchedRules = matched + rule.name)
+                RuleAction.HIDE -> return Verdict(hidden = true, sound = rule.sound, matchedRules = matched + rule.label)
                 RuleAction.CENSOR -> edits.addFree(ranges) { TextEdit(it, "*".repeat(it.count()), null) }
                 RuleAction.REPLACE -> edits.addFree(ranges) { TextEdit(it, rule.replacement, null) }
                 RuleAction.HIGHLIGHT -> {
@@ -67,7 +70,7 @@ class FilterEngine(rules: List<FilterRule>, playerName: String = "") {
                     highlightColor = highlightColor ?: rule.color
                 }
             }
-            matched += rule.name
+            matched += rule.label
             sound = sound || rule.sound
         }
         return Verdict(false, edits.sortedBy { it.range.first }, highlightColor, sound, matched)

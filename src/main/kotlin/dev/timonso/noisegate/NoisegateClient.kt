@@ -10,8 +10,10 @@ import dev.timonso.noisegate.gui.NoisegateScreen
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents
@@ -23,9 +25,12 @@ import net.minecraft.resources.Identifier
 /** Entry point: connects the mod to key mappings, commands and the chat screen. */
 object NoisegateClient : ClientModInitializer {
     private const val SCROLLED_LINES = 3
+    private const val TICKS_BETWEEN_SAVES = 20 * 60
 
     override fun onInitializeClient() {
         Noisegate.reload()
+        Noisegate.loadStatistics()
+        registerStatistics()
         registerKey()
         registerCommand()
 
@@ -42,6 +47,23 @@ object NoisegateClient : ClientModInitializer {
             MessagePipeline.reset()
             ChatTabs.reset()
         }
+    }
+
+    /** Messages that arrive are counted by MessagePipeline. This adds the own ones and saves the numbers. */
+    private fun registerStatistics() {
+        ClientSendMessageEvents.CHAT.register { _ ->
+            if (Noisegate.config.enabled) Noisegate.count { sent++ }
+        }
+        ClientSendMessageEvents.COMMAND.register { command ->
+            if (Noisegate.config.enabled) Noisegate.count { countCommand(command) }
+        }
+
+        var ticks = 0
+        ClientTickEvents.END_CLIENT_TICK.register { _ ->
+            if (++ticks % TICKS_BETWEEN_SAVES == 0) Noisegate.saveStatistics()
+        }
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client -> client.execute { Noisegate.saveStatistics() } }
+        ClientLifecycleEvents.CLIENT_STOPPING.register { _ -> Noisegate.saveStatistics() }
     }
 
     private fun registerKey() {

@@ -66,6 +66,7 @@ class NoisegateGameTest : FabricClientGameTest {
         Noisegate.saveAndApply()
         client.gui.hud.chat.clearMessages(true)
         FilterLog.clear()
+        Noisegate.resetStatistics()
     }
 
     private fun sendMessages(client: Minecraft) {
@@ -91,6 +92,9 @@ class NoisegateGameTest : FabricClientGameTest {
         )
         checkEquals(expected, shown.map { it.removePrefix("[Server] ") })
         checkEquals(listOf(false, true), FilterLog.entries.map { it.hidden })
+        val counted = Noisegate.statistics.today
+        checkEquals(listOf(8, 1, 1, 2, 1), listOf(counted.messages, counted.hidden, counted.changed, counted.repeats, counted.mentions))
+        checkEquals(1, counted.rules.getValue("Insults"))
     }
 
     private fun checkChatScreen(context: ClientGameTestContext) {
@@ -113,7 +117,7 @@ class NoisegateGameTest : FabricClientGameTest {
         context.setScreen { NoisegateScreen(null) }
         context.waitTicks(2)
         capture(context, "rules")
-        for (page in listOf("Tabs", "Log", "Options")) {
+        for (page in listOf("Tabs", "Log", "Statistics", "Options")) {
             clickButton(context, page)
             capture(context, page.lowercase())
         }
@@ -247,6 +251,7 @@ class NoisegateGameTest : FabricClientGameTest {
 
     /** The arrow keys pick an older message. They must not move the focus to the tabs, because then Enter presses a tab. */
     private fun checkSentMessages(context: ClientGameTestContext) {
+        val before = context.fromClient { Noisegate.statistics.total.sent to Noisegate.statistics.total.mentions }
         for (message in listOf("first message", "second message")) {
             context.setScreen { ChatScreen("", false) }
             context.input.typeChars(message)
@@ -268,6 +273,13 @@ class NoisegateGameTest : FabricClientGameTest {
         }
         context.input.pressKey(InputConstants.KEY_RETURN)
         context.waitForScreen(null)
+
+        // Own messages count as sent, not as a mention of the own name.
+        context.waitTicks(5)
+        checkEquals(
+            before.first + 3 to before.second,
+            context.fromClient { Noisegate.statistics.total.sent to Noisegate.statistics.total.mentions },
+        )
     }
 
     private fun checkTimestamps(context: ClientGameTestContext) = context.onClient { client ->

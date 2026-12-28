@@ -2,6 +2,7 @@ package dev.timonso.noisegate.chat
 
 import dev.timonso.noisegate.Noisegate
 import dev.timonso.noisegate.compat.Versioned
+import dev.timonso.noisegate.core.OwnActivity
 import dev.timonso.noisegate.core.RepeatDetector
 import dev.timonso.noisegate.core.Timestamp
 import dev.timonso.noisegate.core.Verdict
@@ -46,10 +47,16 @@ object MessagePipeline {
         if (verdict.hidden || verdict.edits.any { it.replacement != null }) {
             FilterLog.add(FilterLog.Entry(LocalTime.now(), verdict.matchedRules, text, verdict.hidden))
         }
+        val mentioned = OwnActivity.isMention(text, Noisegate.playerName)
+        Noisegate.count { countMessage(verdict, mentioned) }
         if (verdict.hidden) return null
 
         val info = MessageInfo(text, fromPlayer, verdict.isHighlighted)
-        val shown = decorate(ComponentEditor.apply(content, verdict.edits), mergeRepeats(chat, text))
+        val copies = mergeRepeats(chat, text)
+        val shown = decorate(ComponentEditor.apply(content, verdict.edits), copies)
+        val shownIn = ChatWindows.namesShowing(info) + ChatTabs.namesShowing(info)
+        val inMainChat = !ChatWindows.claims(info)
+        Noisegate.count { countShown(shownIn, inMainChat, repeated = copies > 1) }
         MessageInfo.remember(shown, info)
         val shownTag = highlightTag(verdict) ?: tag
         ChatHistory.add(ShownMessage(shown, info, shownTag))

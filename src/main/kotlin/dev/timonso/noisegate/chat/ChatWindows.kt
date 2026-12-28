@@ -127,10 +127,11 @@ object ChatWindows {
     /** A window with the messages of one tab. */
     class TabWindow(tab: ChatTab, placement: WindowPlacement, playerName: String) :
         Window(Component.literal(tab.name), placement, tab.color) {
+        val name: String = tab.name
         private val filter = TabFilter(tab, playerName)
         private val exclusive = !tab.alsoInMainChat
 
-        private fun shows(info: MessageInfo): Boolean = filter.shows(info.text, info.fromPlayer, info.highlighted)
+        fun shows(info: MessageInfo): Boolean = filter.shows(info.text, info.fromPlayer, info.highlighted)
 
         /** Whether the main chat leaves out this message, because it has its place here. */
         fun claims(info: MessageInfo): Boolean = exclusive && shows(info)
@@ -162,6 +163,9 @@ object ChatWindows {
     var windows: List<TabWindow> = emptyList()
         private set
     private var mainWindow: MainWindow? = null
+
+    /** The names of the windows this message appears in. */
+    fun namesShowing(info: MessageInfo): List<String> = windows.filter { it.shows(info) }.map { it.name }
 
     fun rebuild(tabs: List<ChatTab>, mainChat: WindowPlacement?, playerName: String) {
         windows = tabs.filter { it.enabled }.mapNotNull { tab -> tab.window?.let { TabWindow(tab, it, playerName) } }

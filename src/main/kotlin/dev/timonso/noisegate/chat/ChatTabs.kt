@@ -37,6 +37,10 @@ object ChatTabs {
         refreshChat()
     }
 
+    /** The names of the tabs this message appears in, without the main chat. */
+    fun namesShowing(info: MessageInfo): List<String> =
+        if (ChatWindows.claims(info)) emptyList() else views.drop(1).filter { it.shows(info) }.map { it.name }
+
     fun select(index: Int) {
         selected = index
         views[index].unread = 0
