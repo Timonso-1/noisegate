@@ -10,6 +10,8 @@ data class Area(val x: Int, val y: Int, val width: Int, val height: Int) {
 
     fun contains(pointX: Double, pointY: Double): Boolean =
         pointX >= x && pointX < right && pointY >= y && pointY < bottom
+
+    fun overlaps(other: Area): Boolean = x < other.right && other.x < right && y < other.bottom && other.y < bottom
 }
 
 /**
@@ -59,12 +61,10 @@ data class WindowPlacement(
 }
 
 /**
- * Divides a window into its text and, while the chat is open, a title.
- * Windows in the upper half hang from their top edge if they [mayHang], the others stand on their bottom edge.
- * The title is always on the other side, so the text does not move when the chat is opened.
+ * Divides a window into its text and, while the chat is open, a title above it.
+ * The text stands on the bottom edge, so new messages appear there wherever the window is.
  */
-class WindowLayout(area: Area, screenHeight: Int, showsTitle: Boolean, mayHang: Boolean = true) {
-    val hangs: Boolean = mayHang && area.y + area.height / 2 < screenHeight / 2
+class WindowLayout(area: Area, showsTitle: Boolean) {
     val title: Area?
     val text: Area
 
@@ -76,12 +76,12 @@ class WindowLayout(area: Area, screenHeight: Int, showsTitle: Boolean, mayHang: 
                 text = area
             }
             fitsInside -> {
-                val textHeight = area.height - TITLE_HEIGHT
-                title = area.copy(y = if (hangs) area.bottom - TITLE_HEIGHT else area.y, height = TITLE_HEIGHT)
-                text = area.copy(y = if (hangs) area.y else area.y + TITLE_HEIGHT, height = textHeight)
+                title = area.copy(height = TITLE_HEIGHT)
+                text = area.copy(y = area.y + TITLE_HEIGHT, height = area.height - TITLE_HEIGHT)
             }
             else -> {
-                title = area.copy(y = if (hangs) area.bottom else area.y - TITLE_HEIGHT, height = TITLE_HEIGHT)
+                // At the very top of the screen there is only room below.
+                title = area.copy(y = if (area.y >= TITLE_HEIGHT) area.y - TITLE_HEIGHT else area.bottom, height = TITLE_HEIGHT)
                 text = area
             }
         }

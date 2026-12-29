@@ -44,35 +44,26 @@ class WindowLayoutTest {
 
     @Test
     fun withoutTitleTheTextGetsEverything() {
-        val layout = WindowLayout(top, 360, showsTitle = false)
+        val layout = WindowLayout(top, showsTitle = false)
         assertEquals(null, layout.title)
         assertEquals(top, layout.text)
         assertEquals(10, layout.lines)
     }
 
     @Test
-    fun titleKeepsTheTextInPlace() {
-        val hanging = WindowLayout(top, 360, showsTitle = true)
-        assertEquals(top.y, hanging.text.y)
-        assertEquals(top.bottom, hanging.title!!.bottom)
-
-        val standing = WindowLayout(bottom, 360, showsTitle = true)
-        assertEquals(bottom.bottom, standing.text.bottom)
-        assertEquals(bottom.y, standing.title!!.y)
-        assertEquals(8, standing.lines)
-    }
-
-    @Test
-    fun canBeForcedToStand() {
-        val layout = WindowLayout(top, 360, showsTitle = true, mayHang = false)
-        assertEquals(top.bottom, layout.text.bottom)
-        assertEquals(top.y, layout.title!!.y)
+    fun titleIsOnTopWhereverTheWindowIs() {
+        for (area in listOf(top, bottom)) {
+            val layout = WindowLayout(area, showsTitle = true)
+            assertEquals(area.y, layout.title!!.y)
+            assertEquals(area.bottom, layout.text.bottom)
+            assertEquals(8, layout.lines)
+        }
     }
 
     @Test
     fun smallWindowsHaveTheirTitleOutside() {
-        assertEquals(Area(0, 38, 200, 12), WindowLayout(Area(0, 20, 200, 18), 360, showsTitle = true).title)
-        assertEquals(Area(0, 330, 200, 12), WindowLayout(Area(0, 342, 200, 18), 360, showsTitle = true).title)
+        assertEquals(Area(0, 8, 200, 12), WindowLayout(Area(0, 20, 200, 18), showsTitle = true).title)
+        assertEquals(Area(0, 18, 200, 12), WindowLayout(Area(0, 0, 200, 18), showsTitle = true).title)
     }
 }
 

@@ -154,7 +154,7 @@ class NoisegateGameTest : FabricClientGameTest {
         context.setScreen { NoisegateScreen(null, NoisegateScreen.Page.DECK) }
         context.waitTicks(2)
         capture(context, "deck-settings")
-        context.setScreen { DeckButtonEditorScreen(NoisegateScreen(null), Noisegate.config.deck.buttons[4].copy()) {} }
+        context.setScreen { DeckButtonEditorScreen(NoisegateScreen(null), Noisegate.config.deck.buttons[4].copy(), 4) {} }
         context.waitTicks(2)
         capture(context, "deck-editor")
         context.setScreen { ItemPickerScreen(NoisegateScreen(null)) {} }
@@ -193,7 +193,22 @@ class NoisegateGameTest : FabricClientGameTest {
         context.setScreen { NoisegateScreen(null, NoisegateScreen.Page.DECK) }
         context.waitTicks(2)
         capture(context, "deck-settings-wheel")
+
+        // With toggle, a tap opens the wheel, it stays and another tap closes it without sending.
+        context.onClient { Noisegate.config.deck.wheelToggle = true }
+        context.setScreen { null }
+        context.waitTick()
+        val sent = context.fromClient { ChatHistory.messages.size }
+        context.input.pressKey(InputConstants.KEY_B)
+        context.waitForScreen(WheelScreen::class.java)
+        context.waitTicks(10)
+        context.waitForScreen(WheelScreen::class.java)
+        context.input.pressKey(InputConstants.KEY_B)
+        context.waitForScreen(null)
+        checkEquals(sent, context.fromClient { ChatHistory.messages.size })
+
         context.onClient {
+            Noisegate.config.deck.wheelToggle = false
             Noisegate.config.deck.wheel = false
             Noisegate.saveAndApply()
         }
@@ -562,6 +577,19 @@ class NoisegateGameTest : FabricClientGameTest {
             context.waitTicks(2)
         }
 
+        // Anywhere in the window works, not only the title.
+        val start = window()
+        val pixels = context.fromClient { it.window.guiScale.toDouble() }
+        context.input.setCursorPos((start.x + start.width / 2.0) * pixels, (start.y + start.height / 2.0) * pixels)
+        context.waitTick()
+        context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTick()
+        context.input.moveCursor(30 * pixels, -10 * pixels)
+        context.waitTicks(2)
+        context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(2)
+        check(window().x > start.x && window().y < start.y) { "Window was not grabbed inside: $start -> ${window()}" }
+
         val before = window()
         context.takeScreenshot("unlocked")
         dragTitle()
@@ -680,9 +708,53 @@ class NoisegateGameTest : FabricClientGameTest {
         drag(own.x + 6.0, own.y + 5.0, target.x + 40.0, target.y + 5.0)
         check(shared()) { "The window did not join the other one: ${placement(0)} and ${placement(1)}" }
 
+        // On the arrange screen a name is pulled out of the box, here to the side along the titles.
+        context.setScreen { LayoutScreen(null) }
+        context.waitTicks(2)
+        capture(context, "arrange-box")
+        val (middleX, middleY) = context.fromClient { client ->
+            val screen = client.gui.screen()!!
+            val area = Noisegate.config.tabs[0].window!!.areaOn(screen.width, screen.height)
+            // The second of two names, just below the middle.
+            area.x + area.width / 2.0 to area.y + area.height / 2.0 + 5
+        }
+        drag(middleX, middleY, middleX + 90.0, middleY)
+        check(!shared()) { "The name was not pulled out of the box: ${placement(0)}" }
+        context.takeScreenshot("arrange-box-apart")
+
+        // Onto the title of the main chat, which was never moved: the chat gets a tab as well.
+        context.setScreen { null }
+        context.onClient {
+            Noisegate.config.tabs.removeAt(1)
+            Noisegate.config.mainChat = null
+            Noisegate.saveAndApply()
+        }
+        context.setScreen { ChatScreen("", false) }
+        context.waitTicks(3)
+        val window = title(0)
+        val chat = context.fromClient { client ->
+            val screen = client.window
+            val placement = ChatWindows.defaultMainPlacement(screen.guiScaledWidth, screen.guiScaledHeight)
+            ChatWindows.handlesOf(placement, true).title
+        }
+        drag(window.x + 6.0, window.y + 5.0, chat.x + 20.0, chat.y + 5.0)
+        check(context.fromClient { Noisegate.config.mainChat == Noisegate.config.tabs[0].window }) {
+            "The window did not join the main chat: ${placement(0)}"
+        }
+        capture(context, "main-chat-tabs")
+
+        // The first tab is the chat again.
+        val box = title(0)
+        clickAt(context, box.x + 4.0, box.y + 5.0)
+        check(context.fromClient { ChatWindows.tabAt(box.x + 4.0, box.y + 5.0)?.first?.key == ChatWindows.MAIN_KEY }) {
+            "The main chat has no tab"
+        }
+        context.takeScreenshot("main-chat-tabs-chat")
+
         context.setScreen { null }
         context.onClient {
             Noisegate.config.tabs.clear()
+            Noisegate.config.mainChat = null
             Noisegate.saveAndApply()
         }
     }

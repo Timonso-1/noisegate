@@ -66,4 +66,13 @@ class DeckTest {
         assertTrue(cooldown.tryUse(6_000))
         assertEquals(0.5f, cooldown.remaining(6_500))
     }
+
+    @Test
+    fun knowsWhichNamesAreTaken() {
+        val deck = Deck(buttons = mutableListOf(DeckButton(name = "Hallo", message = "hi"), DeckButton(message = "gg")))
+        assertEquals(true, deck.hasLabel("hallo "))
+        assertEquals(true, deck.hasLabel("gg"))
+        assertEquals(false, deck.hasLabel("Hallo", except = 0))
+        assertEquals(false, deck.hasLabel("Tschüss"))
+    }
 }

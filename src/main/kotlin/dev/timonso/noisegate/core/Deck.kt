@@ -44,6 +44,8 @@ data class Deck(
     var keepOpen: Boolean = false,
     /** Opens as a wheel like the one for emotes, instead of as a grid. */
     var wheel: Boolean = false,
+    /** The wheel stays open after a tap of the key, instead of only while the key is held. */
+    var wheelToggle: Boolean = false,
     var columns: Int = 4,
     /** Where the deck is, as the share of the free space to its left and above it. */
     var x: Double = 1.0,
@@ -54,6 +56,10 @@ data class Deck(
     fun duplicate(): Deck = copy(buttons = buttons.map { it.copy() }.toMutableList())
 
     fun buttonFor(key: String): DeckButton? = buttons.firstOrNull { it.key.isNotEmpty() && it.key == key }
+
+    /** Whether a button other than the one at [except] is already shown as [label]. Case does not matter. */
+    fun hasLabel(label: String, except: Int? = null): Boolean = buttons.withIndex()
+        .any { (index, button) -> index != except && button.label.trim().equals(label.trim(), ignoreCase = true) }
 
     /** Puts [button] at [index], or at the end. A key belongs to one button only, so others lose it. */
     fun store(index: Int?, button: DeckButton) {
