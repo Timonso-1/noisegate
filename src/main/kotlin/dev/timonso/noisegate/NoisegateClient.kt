@@ -16,6 +16,7 @@ import dev.timonso.noisegate.gui.DeckScreen
 import dev.timonso.noisegate.gui.DeckView
 import dev.timonso.noisegate.gui.MessageMenu
 import dev.timonso.noisegate.gui.NoisegateScreen
+import dev.timonso.noisegate.gui.WheelScreen
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands
@@ -117,7 +118,7 @@ object NoisegateClient : ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register { client ->
             while (deckKey.consumeClick()) {
                 if (Noisegate.config.deck.enabled) {
-                    client.gui.setScreen(DeckScreen(deckKey))
+                    client.gui.setScreen(if (Noisegate.config.deck.wheel) WheelScreen(deckKey) else DeckScreen(deckKey))
                 } else {
                     client.gui.hud.setOverlayMessage(Noisegate.text("deck.off"), false)
                 }

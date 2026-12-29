@@ -244,5 +244,8 @@
   "noisegate.editor.key.clear": "Taste entfernen",
   "noisegate.editor.key.used": "Auch in Minecraft belegt: %s",
   "noisegate.editor.key.taken": "Wird bei „%s“ entfernt",
-  "noisegate.deck.key": "Taste %s"
+  "noisegate.deck.key": "Taste %s",
+  "noisegate.deck.view_grid": "Raster",
+  "noisegate.deck.view_wheel": "Rad",
+  "noisegate.options.deck.info_wheel": "%s halten, loslassen sendet"
 }

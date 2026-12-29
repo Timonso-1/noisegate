@@ -14,6 +14,8 @@ class DeckButtonEditorScreen(
     parent: Screen,
     private val button: DeckButton,
     private val onSave: (DeckButton) -> Unit,
+    /** Null for a new button. */
+    private val onDelete: (() -> Unit)? = null,
 ) : EditorScreen(text("editor.deck"), Icon.DECK, parent) {
 
     /** The button as it was, to tell it apart from the others. */
@@ -57,6 +59,18 @@ class DeckButtonEditorScreen(
 
         addColorRow({ button.color }) { button.color = it }
         buildKeyRow()
+        addDeleteButton()
+    }
+
+    private fun addDeleteButton() {
+        val delete = onDelete ?: return
+        val label = text("action.delete")
+        add(
+            FlatButton(left, bottom - 24, FlatButton.widthFor(label, hasIcon = true), 16, label, Icon.DELETE, color = Theme.DANGER) {
+                delete()
+                onClose()
+            },
+        )
     }
 
     private fun buildKeyRow() {

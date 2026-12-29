@@ -31,6 +31,7 @@ import dev.timonso.noisegate.gui.PatternListScreen
 import dev.timonso.noisegate.gui.ProfilesScreen
 import dev.timonso.noisegate.gui.RuleEditorScreen
 import dev.timonso.noisegate.gui.TabEditorScreen
+import dev.timonso.noisegate.gui.WheelScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.ChatFormatting
@@ -147,6 +148,8 @@ class NoisegateGameTest : FabricClientGameTest {
         context.waitTicks(10)
         checkEquals(messages, context.fromClient { ChatHistory.messages.size })
 
+        checkWheel(context)
+
         context.setScreen { NoisegateScreen(null, NoisegateScreen.Page.DECK) }
         context.waitTicks(2)
         capture(context, "deck-settings")
@@ -157,6 +160,42 @@ class NoisegateGameTest : FabricClientGameTest {
         context.waitTicks(2)
         capture(context, "deck-icons")
         context.setScreen { null }
+    }
+
+    /** Holding the key shows the wheel, letting go sends what the mouse points at. */
+    private fun checkWheel(context: ClientGameTestContext) {
+        Thread.sleep(1100)
+        context.setScreen { null }
+        context.onClient {
+            Noisegate.config.deck.wheel = true
+            Noisegate.saveAndApply()
+        }
+        context.input.holdKey(InputConstants.KEY_B)
+        context.waitForScreen(WheelScreen::class.java)
+        context.waitTicks(2)
+        val (x, y) = context.fromClient { client ->
+            val screen = client.gui.screen()!!
+            // The third part is the one to the right.
+            (screen.width / 2 + 55.0) to (screen.height / 2.0)
+        }
+        val scale = context.fromClient { it.window.guiScale.toDouble() }
+        context.input.setCursorPos(x * scale, y * scale)
+        context.waitTicks(30)
+        // Held for longer than it takes until the key repeats, the wheel stays.
+        context.waitForScreen(WheelScreen::class.java)
+        context.takeScreenshot("deck-wheel")
+        context.input.releaseKey(InputConstants.KEY_B)
+        context.waitForScreen(null)
+        context.waitTicks(10)
+        checkLastMessage(context, "hi all")
+
+        context.setScreen { NoisegateScreen(null, NoisegateScreen.Page.DECK) }
+        context.waitTicks(2)
+        capture(context, "deck-settings-wheel")
+        context.onClient {
+            Noisegate.config.deck.wheel = false
+            Noisegate.saveAndApply()
+        }
     }
 
     private fun checkLastMessage(context: ClientGameTestContext, end: String) {
