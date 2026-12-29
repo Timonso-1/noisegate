@@ -66,7 +66,7 @@ object NoisegateClient : ClientModInitializer {
                     drag.allowClick(event.x(), event.y(), event.button())
                 }
                 ScreenMouseEvents.allowMouseDrag(screen).register { _, event, _, _ -> drag.allowDrag(event.x(), event.y()) }
-                ScreenMouseEvents.allowMouseRelease(screen).register { _, _ -> drag.allowRelease() }
+                ScreenMouseEvents.allowMouseRelease(screen).register { _, event -> drag.allowRelease(event.x(), event.y()) }
                 // Returning false keeps the normal chat from scrolling as well.
                 ScreenMouseEvents.allowMouseScroll(screen).register { _, x, y, _, amount ->
                     !ChatWindows.scrollAt(x, y, amount.toInt() * SCROLLED_LINES)

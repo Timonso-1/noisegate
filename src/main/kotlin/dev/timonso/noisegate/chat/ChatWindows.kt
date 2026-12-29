@@ -4,6 +4,7 @@ import dev.timonso.noisegate.Noisegate
 import dev.timonso.noisegate.core.Area
 import dev.timonso.noisegate.core.ChatTab
 import dev.timonso.noisegate.core.TabFilter
+import dev.timonso.noisegate.core.WindowGroups
 import dev.timonso.noisegate.core.WindowLayout
 import dev.timonso.noisegate.core.WindowPlacement
 import dev.timonso.noisegate.gui.Theme
@@ -21,7 +22,7 @@ object ChatWindows {
     abstract class Window(val placement: WindowPlacement, private val mayHang: Boolean = true) {
         /** Asked every time, because the title of the main chat changes with the selected tab. */
         abstract val title: String
-        protected abstract val color: Int
+        abstract val color: Int
 
         /** The newest lines, oldest first. Only as many as were needed so far. */
         private var lines = emptyList<Line>()
@@ -86,7 +87,7 @@ object ChatWindows {
         }
 
         /** Looks like a selected tab of the tab bar. */
-        private fun drawTitle(graphics: GuiGraphicsExtractor, title: Area) {
+        protected open fun drawTitle(graphics: GuiGraphicsExtractor, title: Area) {
             val font = Minecraft.getInstance().font
             val name = font.plainSubstrByWidth(this.title, title.width - 8)
             val right = title.x + font.width(name) + 8
@@ -164,6 +165,22 @@ object ChatWindows {
 
         override fun messages(): Sequence<ShownMessage> =
             ChatHistory.messages.asReversed().asSequence().filter { shows(it.info) }
+
+        /** Windows that share this place show a tab for each of them. */
+        override fun drawTitle(graphics: GuiGraphicsExtractor, title: Area) {
+            val group = groupOf(placement)
+            if (group.size < 2) return super.drawTitle(graphics, title)
+
+            val font = Minecraft.getInstance().font
+            graphics.fill(title.x, title.bottom - 1, title.right, title.bottom, Theme.opaque(color))
+            for ((window, area) in tabsOf(group, title)) {
+                val isShown = window === this
+                if (isShown) graphics.fill(area.x, area.y, area.right, area.bottom - 1, Theme.dark(window.color))
+                val label = font.plainSubstrByWidth(window.name, area.width - 8)
+                val textColor = if (isShown) Theme.opaque(window.color) else Theme.TEXT_MUTED
+                graphics.text(font, label, area.x + 4, area.y + 2, textColor, false)
+            }
+        }
     }
 
     /** Takes the place of Minecraft's own chat once it was moved or resized. New messages are always at the bottom edge. */
@@ -185,6 +202,7 @@ object ChatWindows {
     private const val MILLIS_PER_TICK = 50L
     private const val CORNER = 6
     private const val GRIP_WIDTH = 56
+    private const val GROUP_GRIP = 16
     private const val HANDLE_ALPHA = 0x90 shl 24
     private const val TEXT_OFFSET = 4
     private const val MIN_OPEN_OPACITY = 0.3
@@ -193,6 +211,9 @@ object ChatWindows {
 
     var windows: List<TabWindow> = emptyList()
         private set
+
+    /** The names of the windows that were clicked last among those sharing a place. */
+    private val chosen = HashSet<String>()
     private var mainWindow: MainWindow? = null
 
     /** The names of the windows this message appears in. */
@@ -203,7 +224,7 @@ object ChatWindows {
 
     /** The message under the mouse in one of the windows. Only works while the chat is open. */
     fun messageAt(x: Double, y: Double): ShownMessage? =
-        if (!Noisegate.config.enabled) null else allWindows().asReversed().firstNotNullOfOrNull { it.messageAt(x, y) }
+        if (!Noisegate.config.enabled) null else visibleWindows().asReversed().firstNotNullOfOrNull { it.messageAt(x, y) }
 
     fun rebuild(tabs: List<ChatTab>, mainChat: WindowPlacement?, playerName: String) {
         windows = tabs.filter { it.enabled }.mapNotNull { tab -> tab.window?.let { TabWindow(tab, it, playerName) } }
@@ -231,25 +252,64 @@ object ChatWindows {
 
     private fun allWindows(): List<Window> = listOfNotNull(mainWindow) + windows
 
+    private fun groups(): List<List<TabWindow>> = WindowGroups.of(windows) { it.placement }
+
+    private fun groupOf(placement: WindowPlacement): List<TabWindow> = windows.filter { it.placement == placement }
+
+    /** One window of each place. The others are hidden behind their tab. */
+    private fun frontWindows(): List<TabWindow> = groups().map { group -> frontOf(group) { it.name } }
+
+    private fun visibleWindows(): List<Window> = listOfNotNull(mainWindow) + frontWindows()
+
+    /** Which of the windows that share a place is shown. */
+    fun <T> frontOf(group: List<T>, name: (T) -> String): T = WindowGroups.front(group, chosen, name)
+
+    /** Brings the window with this [name] to the front of its place. */
+    fun select(name: String) {
+        val window = windows.firstOrNull { it.name == name } ?: return
+        groupOf(window.placement).forEach { chosen -= it.name }
+        chosen += name
+    }
+
+    /** Where the tabs of a shared place are. Some room stays free to grab all of them. */
+    private fun tabsOf(group: List<TabWindow>, title: Area): List<Pair<TabWindow, Area>> {
+        val font = Minecraft.getInstance().font
+        val wanted = group.map { font.width(it.name) + 8 }
+        val widths = WindowGroups.tabWidths(wanted, title.width - GROUP_GRIP - group.size)
+        var x = title.x
+        return group.zip(widths) { window, width -> (window to title.copy(x = x, width = width)).also { x += width + 1 } }
+    }
+
+    /** The tab at this point, with the whole title it is in. Only places with several windows have tabs. */
+    fun tabAt(x: Double, y: Double): Pair<TabWindow, Area>? {
+        if (!Noisegate.config.enabled) return null
+        for (group in groups().asReversed().filter { it.size > 1 }) {
+            val title = handlesOf(group.first().placement, isMainChat = false).title
+            val tab = tabsOf(group, title).firstOrNull { (_, area) -> area.contains(x, y) }
+            if (tab != null) return tab.first to title
+        }
+        return null
+    }
+
     /** Called by ChatComponentMixin after or instead of Minecraft's own chat. */
     @JvmStatic
     fun draw(graphics: GuiGraphicsExtractor) {
         if (!Noisegate.config.enabled) return
         val focused = Minecraft.getInstance().gui.screen() is ChatScreen
-        allWindows().forEach { it.draw(graphics, focused) }
+        visibleWindows().forEach { it.draw(graphics, focused) }
         if (focused && isMovable()) drawHandles(graphics)
     }
 
     /** Called by ChatComponentMixin when the game looks for the text under the mouse. */
     @JvmStatic
     fun collectClickable(collector: ActiveTextCollector) {
-        if (Noisegate.config.enabled) allWindows().forEach { it.collectClickable(collector) }
+        if (Noisegate.config.enabled) visibleWindows().forEach { it.collectClickable(collector) }
     }
 
     /** Scrolls the window under the mouse. Returns false if there is none. */
     fun scrollAt(x: Double, y: Double, amount: Int): Boolean {
         if (!Noisegate.config.enabled) return false
-        val window = windows.lastOrNull { it.area().contains(x, y) } ?: return false
+        val window = frontWindows().lastOrNull { it.area().contains(x, y) } ?: return false
         window.scrollBy(amount)
         return true
     }
@@ -291,7 +351,7 @@ object ChatWindows {
             graphics.text(font, name, title.x + 4, title.y + 2, Theme.opaque(Noisegate.config.mainChatColor), false)
         }
         val moved = listOfNotNull(Noisegate.config.mainChat?.let { it to Noisegate.config.mainChatColor }) +
-            Noisegate.config.tabs.filter { it.enabled }.mapNotNull { tab -> tab.window?.let { it to tab.color } }
+            frontWindows().map { it.placement to it.color }
         for ((placement, color) in moved) {
             val area = placement.areaOn(screen.guiScaledWidth, screen.guiScaledHeight)
             val line = (color and 0xFFFFFF) or HANDLE_ALPHA
