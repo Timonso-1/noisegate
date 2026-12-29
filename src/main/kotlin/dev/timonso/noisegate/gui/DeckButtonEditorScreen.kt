@@ -13,9 +13,9 @@ import net.minecraft.network.chat.Component
 class DeckButtonEditorScreen(
     parent: Screen,
     private val button: DeckButton,
-    private val onSave: (DeckButton) -> Unit,
     /** Null for a new button. */
     private val onDelete: (() -> Unit)? = null,
+    private val onSave: (DeckButton) -> Unit,
 ) : EditorScreen(text("editor.deck"), Icon.DECK, parent) {
 
     /** The button as it was, to tell it apart from the others. */
