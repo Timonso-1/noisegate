@@ -1,5 +1,7 @@
 package dev.timonso.noisegate.compat
 
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
@@ -23,6 +25,10 @@ object Versioned {
 
     fun notificationSound(): SimpleSoundInstance =
         SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.EXPERIENCE_ORB_PICKUP), 1.0f, 0.5f)
+
+    /** Draws something over the game in every frame. */
+    fun addHudElement(id: Identifier, draw: (GuiGraphicsExtractor) -> Unit) =
+        HudElementRegistry.addLast(id, HudElement { graphics -> draw(graphics) })
 
     /** Draws a square part of a texture. [u] and [v] are its position in the texture, [color] tints it. */
     fun drawSprite(

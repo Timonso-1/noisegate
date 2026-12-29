@@ -87,7 +87,7 @@ object Noisegate {
         rules: List<FilterRule> = config.rules,
         tabs: List<ChatTab> = config.tabs,
     ): Boolean {
-        val content = config.copy(rules = rules.toMutableList(), tabs = tabs.toMutableList())
+        val content = config.copy(rules = rules.toMutableList(), tabs = tabs.toMutableList(), deck = config.deck.duplicate())
         val created = profiles.create(name, content) ?: return false
         useProfile(created)
         return true

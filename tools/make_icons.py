@@ -4,7 +4,7 @@ Every icon is a 16x16 cell of white pixels, the game colours them. The order has
 """
 from PIL import Image
 
-CELL, COLUMNS, ROWS = 16, 8, 4
+CELL, COLUMNS, ROWS = 16, 8, 5
 
 ICONS = {
 "rules": """
@@ -372,6 +372,17 @@ ICONS = {
 .###..###.
 .########.
 .########.""",
+"deck": """
+####..####
+####..####
+####..####
+####..####
+..........
+..........
+####..####
+####..####
+####..####
+####..####""",
 }
 
 

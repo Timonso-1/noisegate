@@ -1,6 +1,8 @@
 package dev.timonso.noisegate.config
 
 import dev.timonso.noisegate.core.ChatTab
+import dev.timonso.noisegate.core.Deck
+import dev.timonso.noisegate.core.DeckButton
 import dev.timonso.noisegate.core.FilterRule
 import dev.timonso.noisegate.core.MatchMode
 import dev.timonso.noisegate.core.NoisegateConfig
@@ -33,11 +35,21 @@ class ConfigStoreTest {
     }
 
     @Test
+    fun keepsTheDeck() {
+        val config = NoisegateConfig()
+        config.deck.enabled = true
+        config.deck.buttons.add(DeckButton(name = "GG", icon = "minecraft:diamond", message = "gg"))
+        store.save(config)
+        assertEquals(config.deck, store.load().deck)
+    }
+
+    @Test
     fun missingValuesGetDefaults() {
         file.writeText("""{"rules": [{"name": "x", "pattern": "y"}]}""")
         val config = store.load()
         assertEquals(FilterRule(name = "x", pattern = "y"), config.rules.single())
         assertEquals(NoisegateConfig.defaultTabs(), config.tabs)
+        assertEquals(Deck(), config.deck)
     }
 
     @Test

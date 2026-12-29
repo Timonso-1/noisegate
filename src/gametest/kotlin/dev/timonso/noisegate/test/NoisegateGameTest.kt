@@ -11,6 +11,12 @@ import dev.timonso.noisegate.chat.FilterLog
 import dev.timonso.noisegate.chat.FilterableChat
 import dev.timonso.noisegate.chat.MessageInfo
 import dev.timonso.noisegate.core.ChatTab
+import dev.timonso.noisegate.gui.ItemPickerScreen
+import dev.timonso.noisegate.gui.DeckScreen
+import dev.timonso.noisegate.gui.DeckButtonEditorScreen
+import dev.timonso.noisegate.core.DeckLayout
+import dev.timonso.noisegate.core.DeckButton
+import dev.timonso.noisegate.core.Deck
 import dev.timonso.noisegate.core.FilterRule
 import dev.timonso.noisegate.core.MatchMode
 import dev.timonso.noisegate.core.NoisegateConfig
@@ -63,6 +69,7 @@ class NoisegateGameTest : FabricClientGameTest {
             checkLongHistory(context)
             checkDragAndScreens(context)
             checkExclusiveTab(context)
+            checkDeck(context)
         }
     }
 
@@ -84,6 +91,77 @@ class NoisegateGameTest : FabricClientGameTest {
             checkEquals(true, ChatTabs.shows(death))
             ChatTabs.select(0)
         }
+    }
+
+    private fun checkDeck(context: ClientGameTestContext) {
+        context.onClient {
+            Noisegate.config.tabs.clear()
+            Noisegate.config.deck = Deck(
+                enabled = true,
+                onScreen = true,
+                buttons = mutableListOf(
+                    DeckButton("GG", "minecraft:diamond", "gg", 0x4ADE80),
+                    DeckButton("Spawn", "minecraft:compass", "/spawn"),
+                    DeckButton("Hi", "minecraft:cake", "hi all", 0xF472B6),
+                    DeckButton("AFK", "minecraft:clock", "afk", 0xFACC15),
+                    DeckButton("Trade", "minecraft:emerald", "selling diamonds", 0x2DD4BF, "key.keyboard.j"),
+                ),
+            )
+            Noisegate.saveAndApply()
+        }
+        context.waitTicks(5)
+        context.takeScreenshot("deck-hud")
+
+        context.input.pressKey(InputConstants.KEY_B)
+        context.waitForScreen(DeckScreen::class.java)
+        context.waitTicks(2)
+        capture(context, "deck")
+        context.input.pressKey(InputConstants.KEY_1)
+        context.waitForScreen(null)
+        context.waitTicks(10)
+        checkLastMessage(context, "gg")
+
+        // The pause between two messages is measured in real time.
+        Thread.sleep(1100)
+        context.setScreen { ChatScreen("", false) }
+        context.waitTicks(2)
+        capture(context, "deck-chat")
+        val key = context.fromClient { client ->
+            DeckLayout(Noisegate.config.deck, client.gui.screen()!!.width, client.gui.screen()!!.height).key(2)
+        }
+        clickAt(context, key.x + key.width / 2.0, key.y + key.height / 2.0)
+        context.waitTicks(10)
+        checkLastMessage(context, "hi all")
+
+        // The own key of a button sends while playing, but not while something is typed into the chat.
+        Thread.sleep(1100)
+        context.setScreen { null }
+        context.waitTick()
+        context.input.pressKey(InputConstants.KEY_J)
+        context.waitTicks(10)
+        checkLastMessage(context, "selling diamonds")
+        Thread.sleep(1100)
+        val messages = context.fromClient { ChatHistory.messages.size }
+        context.setScreen { ChatScreen("", false) }
+        context.input.pressKey(InputConstants.KEY_J)
+        context.waitTicks(10)
+        checkEquals(messages, context.fromClient { ChatHistory.messages.size })
+
+        context.setScreen { NoisegateScreen(null, NoisegateScreen.Page.DECK) }
+        context.waitTicks(2)
+        capture(context, "deck-settings")
+        context.setScreen { DeckButtonEditorScreen(NoisegateScreen(null), Noisegate.config.deck.buttons[4].copy()) {} }
+        context.waitTicks(2)
+        capture(context, "deck-editor")
+        context.setScreen { ItemPickerScreen(NoisegateScreen(null)) {} }
+        context.waitTicks(2)
+        capture(context, "deck-icons")
+        context.setScreen { null }
+    }
+
+    private fun checkLastMessage(context: ClientGameTestContext, end: String) {
+        val text = context.fromClient { ChatHistory.messages.last().info.text }
+        check(text.endsWith(end)) { "Expected a message ending with <$end> but was <$text>" }
     }
 
     private fun setUp(client: Minecraft) {

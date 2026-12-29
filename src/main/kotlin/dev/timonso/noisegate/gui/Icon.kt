@@ -11,7 +11,8 @@ enum class Icon {
     RULES, TABS, LOG, OPTIONS, HIDE, CENSOR, REPLACE, HIGHLIGHT,
     ALLOW, UP, DOWN, EDIT, DELETE, ADD, LINK, COPY,
     MOVE, SOUND, CLOCK, MERGE, WINDOW, CLOSE, TIMER, CASE,
-    MASK, LOGO_BUBBLE, LOGO_BARS, COLOR, STATS, SEARCH, LOCK, UNLOCK;
+    MASK, LOGO_BUBBLE, LOGO_BARS, COLOR, STATS, SEARCH, LOCK, UNLOCK,
+    DECK;
 
     /** Draws the icon with [SIZE] pixels. Most icons leave a margin of three pixels on each side. */
     fun draw(graphics: GuiGraphicsExtractor, x: Int, y: Int, color: Int) = Versioned.drawSprite(
@@ -21,7 +22,7 @@ enum class Icon {
     companion object {
         const val SIZE = 16
         private const val COLUMNS = 8
-        private const val ROWS = 4
+        private const val ROWS = 5
         private val TEXTURE = Identifier.fromNamespaceAndPath(Noisegate.MOD_ID, "textures/gui/icons.png")
 
         fun of(action: RuleAction): Icon = when (action) {
