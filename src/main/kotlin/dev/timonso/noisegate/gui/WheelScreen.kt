@@ -23,8 +23,10 @@ class WheelScreen(private val openKey: KeyMapping) : VersionedScreen(text("page.
     private val deck get() = Noisegate.config.deck
     private lateinit var wheel: WheelView
     private var page = 0
-    private var mouseX = 0.0
-    private var mouseY = 0.0
+
+    // Asked from the mouse itself, because the screen is only told about moves and may miss the first one.
+    private val mouseX: Double get() = minecraft.mouseHandler.getScaledXPos(minecraft.window)
+    private val mouseY: Double get() = minecraft.mouseHandler.getScaledYPos(minecraft.window)
 
     /** True while the key that opened the wheel is still down, so that its repeats do not close it. */
     private var held = isDown()
@@ -40,13 +42,13 @@ class WheelScreen(private val openKey: KeyMapping) : VersionedScreen(text("page.
 
     override fun init() {
         wheel = WheelView(width / 2, height / 2, ((minOf(width, height) - 20) / 2).coerceAtMost(MAX_RADIUS))
-        mouseX = width / 2.0
-        mouseY = height / 2.0
     }
 
     private fun shown(): List<DeckButton> = deck.buttons.drop(page * Wheel.SLOTS).take(Wheel.SLOTS)
 
-    private fun pointed(): DeckButton? = wheel.slotAt(mouseX, mouseY)?.let(shown()::getOrNull)
+    private fun buttonAt(x: Double, y: Double): DeckButton? = wheel.slotAt(x, y)?.let(shown()::getOrNull)
+
+    private fun pointed(): DeckButton? = buttonAt(mouseX, mouseY)
 
     override fun drawBelowWidgets(graphics: GuiGraphicsExtractor) {
         val pages = Wheel.pages(deck.buttons.size)
@@ -87,15 +89,9 @@ class WheelScreen(private val openKey: KeyMapping) : VersionedScreen(text("page.
         return true
     }
 
-    override fun mouseMoved(x: Double, y: Double) {
-        mouseX = x
-        mouseY = y
-    }
-
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
-        mouseMoved(event.x(), event.y())
         // A click in the middle closes the wheel without sending anything.
-        choose(if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) pointed() else null)
+        choose(if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) buttonAt(event.x(), event.y()) else null)
         return true
     }
 

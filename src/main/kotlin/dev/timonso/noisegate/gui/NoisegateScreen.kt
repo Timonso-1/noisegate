@@ -42,8 +42,8 @@ class NoisegateScreen(parent: Screen?, private var page: Page = Page.RULES) : Pa
 
     private var wheelPreview: WheelView? = null
     private var wheelPage = 0
-    private var mouseX = -1.0
-    private var mouseY = -1.0
+    private val mouseX: Double get() = minecraft.mouseHandler.getScaledXPos(minecraft.window)
+    private val mouseY: Double get() = minecraft.mouseHandler.getScaledYPos(minecraft.window)
 
     private val config get() = Noisegate.config
     private val listTop: Int get() = top + HEADER_HEIGHT + 24
@@ -321,11 +321,6 @@ class NoisegateScreen(parent: Screen?, private var page: Page = Page.RULES) : Pa
     /** One more page than in the game if the last one is full, so there is always a free place. */
     private fun previewPages(): Int =
         Wheel.pages((config.deck.buttons.size + 1).coerceAtMost(Deck.MAX_BUTTONS))
-
-    override fun mouseMoved(x: Double, y: Double) {
-        mouseX = x
-        mouseY = y
-    }
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
         if (super.mouseClicked(event, doubleClick)) return true
