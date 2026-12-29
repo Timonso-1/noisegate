@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.timonso.noisegate.Noisegate
 import dev.timonso.noisegate.Noisegate.text
 import dev.timonso.noisegate.chat.DeckActions
+import dev.timonso.noisegate.chat.DeckHotkeys
 import dev.timonso.noisegate.compat.VersionedScreen
 import dev.timonso.noisegate.core.DeckButton
 import dev.timonso.noisegate.core.DeckLayout
@@ -56,8 +57,10 @@ class DeckScreen(private val openKey: KeyMapping? = null) : VersionedScreen(text
             onClose()
             return true
         }
-        val button = deck.buttons.getOrNull(event.key() - InputConstants.KEY_1)
-        if (button != null && event.key() - InputConstants.KEY_1 < NUMBERS) {
+        // An own key of a button wins over the numbers.
+        val number = event.key() - InputConstants.KEY_1
+        val button = DeckHotkeys.buttonFor(event) ?: if (number < NUMBERS) deck.buttons.getOrNull(number) else null
+        if (button != null) {
             press(button)
             return true
         }

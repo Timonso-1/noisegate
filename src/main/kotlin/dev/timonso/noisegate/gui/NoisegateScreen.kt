@@ -3,6 +3,7 @@ package dev.timonso.noisegate.gui
 import dev.timonso.noisegate.Noisegate
 import dev.timonso.noisegate.Noisegate.text
 import dev.timonso.noisegate.NoisegateClient
+import dev.timonso.noisegate.chat.DeckHotkeys
 import dev.timonso.noisegate.chat.FilterLog
 import dev.timonso.noisegate.core.ChatTab
 import dev.timonso.noisegate.core.Counters
@@ -284,13 +285,18 @@ class NoisegateScreen(parent: Screen?, private var page: Page = Page.RULES) : Pa
             DeckView.drawIcon(it, button.icon, left + 6, y + 6, color)
         }
         drawText(button.label, left + 30, y + 5, maxWidth = textWidth)
-        drawText(button.message, left + 30, y + 16, Theme.TEXT_MUTED, textWidth)
+        val details = if (button.key.isEmpty()) {
+            button.message
+        } else {
+            "${text("deck.key", DeckHotkeys.nameOf(button.key)).string} · ${button.message}"
+        }
+        drawText(details, left + 30, y + 16, Theme.TEXT_MUTED, textWidth)
         addListActions(config.deck.buttons, index, y, right - ACTIONS_WIDTH - 5) { editButton(index) }
     }
 
     private fun editButton(index: Int?) {
         val draft = index?.let { config.deck.buttons[it].copy() } ?: DeckButton()
-        minecraft.gui.setScreen(DeckButtonEditorScreen(this, draft) { saved -> change { deck.buttons.store(index, saved) } })
+        minecraft.gui.setScreen(DeckButtonEditorScreen(this, draft) { saved -> change { deck.store(index, saved) } })
     }
 
     // Log

@@ -236,5 +236,13 @@
   "noisegate.picker.choose": "Item wählen",
   "noisegate.picker.search": "Item suchen",
   "noisegate.picker.no_world": "Item-Icons gibt es erst in einer Welt",
-  "noisegate.share.setting.deck": "Deck"
+  "noisegate.share.setting.deck": "Deck",
+  "noisegate.editor.key": "Taste",
+  "noisegate.editor.key.none": "Keine",
+  "noisegate.editor.key.listen": "Taste drücken …",
+  "noisegate.editor.key.info": "Sendet beim Spielen sofort, auch ohne das Deck zu öffnen",
+  "noisegate.editor.key.clear": "Taste entfernen",
+  "noisegate.editor.key.used": "Auch in Minecraft belegt: %s",
+  "noisegate.editor.key.taken": "Wird bei „%s“ entfernt",
+  "noisegate.deck.key": "Taste %s"
 }

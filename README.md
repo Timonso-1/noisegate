@@ -61,7 +61,7 @@ The settings:
 Open the settings with <kbd>N</kbd>, with `/noisegate` or with the gear next to the chat tabs.
 Three example rules are included and switched off.
 
-To use the deck, switch it on in the settings under "Deck" and add buttons. <kbd>B</kbd> opens it, <kbd>1</kbd> to <kbd>9</kbd> press the first buttons, and the title bar moves it. It can also stay on the screen, where it is clickable while the chat is open. There is a pause of one second between two messages, so the server does not take it for spam.
+To use the deck, switch it on in the settings under "Deck" and add buttons. <kbd>B</kbd> opens it, <kbd>1</kbd> to <kbd>9</kbd> press the first buttons, and the title bar moves it. Every button can also get its own key, which sends its message right away while playing. It can also stay on the screen, where it is clickable while the chat is open. There is a pause of one second between two messages, so the server does not take it for spam.
 
 The statistics are kept in `config/noisegate-stats.json`. The file holds numbers and the names of rules and chats, never messages.
 Private messages you send are counted for `/msg`, `/tell`, `/w`, `/pm` and `/r`, received ones show up in the count of their chat window.

@@ -10,6 +10,8 @@ data class DeckButton(
     /** A chat message, or a command if it starts with a slash. */
     var message: String = "",
     var color: Int = 0x60A5FA,
+    /** The name of the key that sends the message while playing, or empty for none. */
+    var key: String = "",
 ) {
     val label: String get() = name.ifBlank { message }
 
@@ -48,6 +50,14 @@ data class Deck(
 ) {
     /** A copy that shares nothing with this one. */
     fun duplicate(): Deck = copy(buttons = buttons.map { it.copy() }.toMutableList())
+
+    fun buttonFor(key: String): DeckButton? = buttons.firstOrNull { it.key.isNotEmpty() && it.key == key }
+
+    /** Puts [button] at [index], or at the end. A key belongs to one button only, so others lose it. */
+    fun store(index: Int?, button: DeckButton) {
+        if (button.key.isNotEmpty()) buttons.filter { it.key == button.key }.forEach { it.key = "" }
+        if (index == null) buttons.add(button) else buttons[index] = button
+    }
 
     companion object {
         const val MAX_BUTTONS = 24

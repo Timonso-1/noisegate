@@ -104,7 +104,7 @@ class NoisegateGameTest : FabricClientGameTest {
                     DeckButton("Spawn", "minecraft:compass", "/spawn"),
                     DeckButton("Hi", "minecraft:cake", "hi all", 0xF472B6),
                     DeckButton("AFK", "minecraft:clock", "afk", 0xFACC15),
-                    DeckButton("Trade", "minecraft:emerald", "selling diamonds", 0x2DD4BF),
+                    DeckButton("Trade", "minecraft:emerald", "selling diamonds", 0x2DD4BF, "key.keyboard.j"),
                 ),
             )
             Noisegate.saveAndApply()
@@ -133,10 +133,24 @@ class NoisegateGameTest : FabricClientGameTest {
         context.waitTicks(10)
         checkLastMessage(context, "hi all")
 
+        // The own key of a button sends while playing, but not while something is typed into the chat.
+        Thread.sleep(1100)
+        context.setScreen { null }
+        context.waitTick()
+        context.input.pressKey(InputConstants.KEY_J)
+        context.waitTicks(10)
+        checkLastMessage(context, "selling diamonds")
+        Thread.sleep(1100)
+        val messages = context.fromClient { ChatHistory.messages.size }
+        context.setScreen { ChatScreen("", false) }
+        context.input.pressKey(InputConstants.KEY_J)
+        context.waitTicks(10)
+        checkEquals(messages, context.fromClient { ChatHistory.messages.size })
+
         context.setScreen { NoisegateScreen(null, NoisegateScreen.Page.DECK) }
         context.waitTicks(2)
         capture(context, "deck-settings")
-        context.setScreen { DeckButtonEditorScreen(NoisegateScreen(null), Noisegate.config.deck.buttons[0].copy()) {} }
+        context.setScreen { DeckButtonEditorScreen(NoisegateScreen(null), Noisegate.config.deck.buttons[4].copy()) {} }
         context.waitTicks(2)
         capture(context, "deck-editor")
         context.setScreen { ItemPickerScreen(NoisegateScreen(null)) {} }

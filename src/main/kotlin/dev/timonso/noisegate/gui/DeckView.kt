@@ -2,6 +2,7 @@ package dev.timonso.noisegate.gui
 
 import dev.timonso.noisegate.Noisegate
 import dev.timonso.noisegate.chat.DeckActions
+import dev.timonso.noisegate.chat.DeckHotkeys
 import dev.timonso.noisegate.compat.VersionedButton
 import dev.timonso.noisegate.core.Area
 import dev.timonso.noisegate.core.DeckButton
@@ -48,6 +49,10 @@ object DeckView {
         val label = font.shorten(button.label, area.width - 4)
         graphics.text(font, label, area.x + (area.width - font.width(label)) / 2, area.y + 22, Theme.TEXT, false)
         if (number != null) graphics.text(font, "$number", area.x + 3, area.y + 3, Theme.TEXT_MUTED, false)
+        val key = shortKeyName(button.key)
+        if (key.isNotEmpty() && font.width(key) <= KEY_NAME_WIDTH) {
+            graphics.text(font, key, area.right - 2 - font.width(key), area.y + 3, Theme.GOLD, false)
+        }
 
         // Shows how long it takes until the next message can be sent.
         val waiting = DeckActions.remaining()
@@ -55,6 +60,13 @@ object DeckView {
             val covered = ((area.height - 2) * waiting).toInt()
             graphics.fill(area.x + 1, area.bottom - 1 - covered, area.right - 1, area.bottom - 1, WAITING)
         }
+    }
+
+    /** Short enough for the corner of a button, such as "N1" for the first key of the number pad. */
+    private fun shortKeyName(key: String): String = when {
+        key.isEmpty() -> ""
+        key.startsWith(NUMPAD) && key.length == NUMPAD.length + 1 -> "N" + key.last()
+        else -> DeckHotkeys.nameOf(key)
     }
 
     /** The deck as it stays on the screen while playing. */
@@ -72,6 +84,8 @@ object DeckView {
     fun isOnScreen(): Boolean = Noisegate.config.deck.run { enabled && onScreen && buttons.isNotEmpty() }
 
     private const val WAITING = 0x90000000.toInt()
+    private const val KEY_NAME_WIDTH = 11
+    private const val NUMPAD = "key.keyboard.keypad."
 }
 
 /** A button of the deck that can be clicked. */

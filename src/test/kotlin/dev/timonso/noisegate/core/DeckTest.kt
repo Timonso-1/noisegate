@@ -42,6 +42,15 @@ class DeckTest {
     }
 
     @Test
+    fun aKeyBelongsToOneButton() {
+        val deck = Deck(buttons = mutableListOf(DeckButton(message = "gg", key = "key.keyboard.j")))
+        deck.store(null, DeckButton(message = "hi", key = "key.keyboard.j"))
+        assertEquals("hi", deck.buttonFor("key.keyboard.j")!!.message)
+        assertEquals("", deck.buttons[0].key)
+        assertNull(deck.buttonFor(""))
+    }
+
+    @Test
     fun aCopySharesNothing() {
         val deck = Deck(buttons = mutableListOf(DeckButton(message = "gg")))
         val copy = deck.duplicate()
