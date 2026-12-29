@@ -14,10 +14,12 @@ import dev.timonso.noisegate.core.NoisegateConfig
 import dev.timonso.noisegate.core.PatternSet
 import dev.timonso.noisegate.core.RuleAction
 import dev.timonso.noisegate.core.Timestamp
+import dev.timonso.noisegate.core.Wheel
 import dev.timonso.noisegate.core.mixColors
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.ConfirmLinkScreen
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 import java.net.URI
@@ -37,6 +39,11 @@ class NoisegateScreen(parent: Screen?, private var page: Page = Page.RULES) : Pa
     private var maxScroll = 0
     private var showsToday = true
     private var confirmsReset = false
+
+    private var wheelPreview: WheelView? = null
+    private var wheelPage = 0
+    private val mouseX: Double get() = minecraft.mouseHandler.getScaledXPos(minecraft.window)
+    private val mouseY: Double get() = minecraft.mouseHandler.getScaledYPos(minecraft.window)
 
     private val config get() = Noisegate.config
     private val listTop: Int get() = top + HEADER_HEIGHT + 24
@@ -251,7 +258,25 @@ class NoisegateScreen(parent: Screen?, private var page: Page = Page.RULES) : Pa
         if (deck.buttons.size < Deck.MAX_BUTTONS) {
             buttonWidth = addHeaderButton(text("deck.add"), Icon.ADD, ButtonStyle.PRIMARY) { editButton(null) }
         }
-        describe("page.deck.info", contentWidth - buttonWidth - 6)
+        // Switches between the two looks of the deck, here and in the game.
+        var taken = buttonWidth
+        for (wheel in listOf(true, false)) {
+            val label = text(if (wheel) "deck.view_wheel" else "deck.view_grid")
+            val width = FlatButton.widthFor(label)
+            taken += 4 + width
+            add(
+                FlatButton(right - taken, top + HEADER_HEIGHT + 4, width, 17, label, isOn = { config.deck.wheel == wheel }) {
+                    scroll = 0
+                    change { this.deck.wheel = wheel }
+                },
+            )
+        }
+        describe("page.deck.info", contentWidth - taken - 6)
+        if (deck.wheel) {
+            buildWheelPreview()
+            return
+        }
+        wheelPreview = null
 
         val items = buildList<Item> {
             val key = NoisegateClient.deckKeyName()
@@ -267,6 +292,44 @@ class NoisegateScreen(parent: Screen?, private var page: Page = Page.RULES) : Pa
             deck.buttons.indices.forEach { add(DeckRow(it)) }
         }
         layOut(items)
+    }
+
+    /** The switch for the deck and below it the wheel, where a click edits a button or adds one. */
+    private fun buildWheelPreview() {
+        val deck = config.deck
+        val info = text("options.deck.info_wheel", NoisegateClient.deckKeyName())
+        drawOption(
+            Option("deck", Icon.DECK, deck.enabled, info) { y ->
+                addSwitch("deck", y, deck.enabled) { this.deck.enabled = !this.deck.enabled }
+            },
+            listTop,
+        )
+        maxScroll = 0
+        scroll = 0
+        val previewTop = listTop + ROW_HEIGHT
+        val space = bottom - FOOTER_HEIGHT - previewTop
+        val preview = WheelView(left + contentWidth / 2, previewTop + space / 2, (space / 2 - 1).coerceIn(20, 92))
+        wheelPreview = preview
+        wheelPage = wheelPage.coerceAtMost(previewPages() - 1)
+        draw {
+            val shown = config.deck.buttons.drop(wheelPage * Wheel.SLOTS).take(Wheel.SLOTS)
+            val footer = if (previewPages() > 1) "${wheelPage + 1}/${previewPages()}" else ""
+            preview.draw(it, shown, preview.slotAt(mouseX, mouseY)?.takeIf { _ -> preview.isOnRing(mouseX, mouseY) }, footer, "+")
+        }
+    }
+
+    /** One more page than in the game if the last one is full, so there is always a free place. */
+    private fun previewPages(): Int =
+        Wheel.pages((config.deck.buttons.size + 1).coerceAtMost(Deck.MAX_BUTTONS))
+
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        if (super.mouseClicked(event, doubleClick)) return true
+        val preview = wheelPreview?.takeIf { page == Page.DECK } ?: return false
+        if (!preview.isOnRing(event.x(), event.y())) return false
+        val index = wheelPage * Wheel.SLOTS + preview.slotAt(event.x(), event.y())!!
+        val size = config.deck.buttons.size
+        if (index < size) editButton(index) else if (size < Deck.MAX_BUTTONS) editButton(null)
+        return true
     }
 
     private fun columnsOption() = Option("deck_columns", Icon.TABS) { y ->
@@ -296,7 +359,8 @@ class NoisegateScreen(parent: Screen?, private var page: Page = Page.RULES) : Pa
 
     private fun editButton(index: Int?) {
         val draft = index?.let { config.deck.buttons[it].copy() } ?: DeckButton()
-        minecraft.gui.setScreen(DeckButtonEditorScreen(this, draft) { saved -> change { deck.store(index, saved) } })
+        val delete: (() -> Unit)? = index?.let { { change { deck.buttons.removeAt(it) } } }
+        minecraft.gui.setScreen(DeckButtonEditorScreen(this, draft, delete) { saved -> change { deck.store(index, saved) } })
     }
 
     // Log
@@ -692,6 +756,10 @@ class NoisegateScreen(parent: Screen?, private var page: Page = Page.RULES) : Pa
     }
 
     override fun mouseScrolled(x: Double, y: Double, scrollX: Double, scrollY: Double): Boolean {
+        if (page == Page.DECK && config.deck.wheel) {
+            wheelPage = Math.floorMod(wheelPage - scrollY.toInt(), previewPages())
+            return true
+        }
         val target = (scroll - scrollY.toInt()).coerceIn(0, maxScroll)
         if (target != scroll) {
             scroll = target

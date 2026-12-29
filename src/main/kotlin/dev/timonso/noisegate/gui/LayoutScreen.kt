@@ -88,9 +88,13 @@ class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.t
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
-        if (drag != null) {
+        val current = drag
+        if (current != null) {
             drag = null
+            current.drop(event.x(), event.y(), items)
             Noisegate.saveAndApply()
+            // Windows may share a place now.
+            items = MovableWindow.all(width, height)
             return true
         }
         return super.mouseReleased(event)

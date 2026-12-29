@@ -244,5 +244,8 @@
   "noisegate.editor.key.clear": "Remove key",
   "noisegate.editor.key.used": "Also used by Minecraft: %s",
   "noisegate.editor.key.taken": "Will be removed from \"%s\"",
-  "noisegate.deck.key": "Key %s"
+  "noisegate.deck.key": "Key %s",
+  "noisegate.deck.view_grid": "Grid",
+  "noisegate.deck.view_wheel": "Wheel",
+  "noisegate.options.deck.info_wheel": "Hold %s, let go to send"
 }

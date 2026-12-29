@@ -42,6 +42,8 @@ data class Deck(
     /** Keeps the deck on the screen while playing, not only while it is opened. */
     var onScreen: Boolean = false,
     var keepOpen: Boolean = false,
+    /** Opens as a wheel like the one for emotes, instead of as a grid. */
+    var wheel: Boolean = false,
     var columns: Int = 4,
     /** Where the deck is, as the share of the free space to its left and above it. */
     var x: Double = 1.0,

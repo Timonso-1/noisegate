@@ -31,6 +31,7 @@ import dev.timonso.noisegate.gui.PatternListScreen
 import dev.timonso.noisegate.gui.ProfilesScreen
 import dev.timonso.noisegate.gui.RuleEditorScreen
 import dev.timonso.noisegate.gui.TabEditorScreen
+import dev.timonso.noisegate.gui.WheelScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.ChatFormatting
@@ -70,6 +71,7 @@ class NoisegateGameTest : FabricClientGameTest {
             checkDragAndScreens(context)
             checkExclusiveTab(context)
             checkDeck(context)
+            checkWindowTabs(context)
         }
     }
 
@@ -147,6 +149,8 @@ class NoisegateGameTest : FabricClientGameTest {
         context.waitTicks(10)
         checkEquals(messages, context.fromClient { ChatHistory.messages.size })
 
+        checkWheel(context)
+
         context.setScreen { NoisegateScreen(null, NoisegateScreen.Page.DECK) }
         context.waitTicks(2)
         capture(context, "deck-settings")
@@ -157,6 +161,42 @@ class NoisegateGameTest : FabricClientGameTest {
         context.waitTicks(2)
         capture(context, "deck-icons")
         context.setScreen { null }
+    }
+
+    /** Holding the key shows the wheel, letting go sends what the mouse points at. */
+    private fun checkWheel(context: ClientGameTestContext) {
+        Thread.sleep(1100)
+        context.setScreen { null }
+        context.onClient {
+            Noisegate.config.deck.wheel = true
+            Noisegate.saveAndApply()
+        }
+        context.input.holdKey(InputConstants.KEY_B)
+        context.waitForScreen(WheelScreen::class.java)
+        context.waitTicks(2)
+        val (x, y) = context.fromClient { client ->
+            val screen = client.gui.screen()!!
+            // The third part is the one to the right.
+            (screen.width / 2 + 55.0) to (screen.height / 2.0)
+        }
+        val scale = context.fromClient { it.window.guiScale.toDouble() }
+        context.input.setCursorPos(x * scale, y * scale)
+        context.waitTicks(30)
+        // Held for longer than it takes until the key repeats, the wheel stays.
+        context.waitForScreen(WheelScreen::class.java)
+        context.takeScreenshot("deck-wheel")
+        context.input.releaseKey(InputConstants.KEY_B)
+        context.waitForScreen(null)
+        context.waitTicks(10)
+        checkLastMessage(context, "hi all")
+
+        context.setScreen { NoisegateScreen(null, NoisegateScreen.Page.DECK) }
+        context.waitTicks(2)
+        capture(context, "deck-settings-wheel")
+        context.onClient {
+            Noisegate.config.deck.wheel = false
+            Noisegate.saveAndApply()
+        }
     }
 
     private fun checkLastMessage(context: ClientGameTestContext, end: String) {
@@ -588,6 +628,61 @@ class NoisegateGameTest : FabricClientGameTest {
             Noisegate.enterServer(null)
             Noisegate.config.tabs.clear()
             Noisegate.config.layoutLocked = false
+            Noisegate.saveAndApply()
+        }
+    }
+
+    /** Two windows in one box: choosing a tab, pulling it out and dropping it back. */
+    private fun checkWindowTabs(context: ClientGameTestContext) {
+        context.onClient {
+            Noisegate.config.tabs.clear()
+            for (name in listOf("Joins", "Deaths")) {
+                Noisegate.config.tabs += ChatTab(name = name, pattern = name, window = WindowPlacement(0.5, 0.3, 160, 6))
+            }
+            Noisegate.config.layoutLocked = false
+            Noisegate.saveAndApply()
+        }
+        context.setScreen { ChatScreen("", false) }
+        context.waitTicks(3)
+
+        fun placement(index: Int) = context.fromClient { Noisegate.config.tabs[index].window!!.copy() }
+        fun shared() = placement(0) == placement(1)
+        fun title(index: Int) =
+            context.fromClient { ChatWindows.handlesOf(Noisegate.config.tabs[index].window!!, false).title }
+        fun drag(fromX: Double, fromY: Double, toX: Double, toY: Double) {
+            val scale = context.fromClient { it.window.guiScale.toDouble() }
+            context.input.setCursorPos(fromX * scale, fromY * scale)
+            context.waitTick()
+            context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTick()
+            context.input.moveCursor((toX - fromX) * scale, (toY - fromY) * scale)
+            context.waitTicks(2)
+            context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTicks(2)
+        }
+
+        check(shared()) { "The windows do not share their place" }
+        val bar = title(0)
+        val second = context.fromClient { it.font.width("Joins") } + 8 + 1
+        val y = bar.y + 5.0
+        clickAt(context, bar.x + second + 4.0, y)
+        checkEquals("Deaths", context.fromClient { ChatWindows.frontOf(Noisegate.config.tabs) { it.name }.name })
+        capture(context, "window-tabs")
+
+        // Pulled down and away, the tab gets its own place.
+        drag(bar.x + second + 4.0, y, bar.x + second + 4.0, y + 90.0)
+        check(!shared()) { "The tab was not pulled out" }
+        context.takeScreenshot("window-tabs-apart")
+
+        // Dropped onto the title of the other window, both share a box again.
+        val own = title(1)
+        val target = title(0)
+        drag(own.x + 6.0, own.y + 5.0, target.x + 40.0, target.y + 5.0)
+        check(shared()) { "The window did not join the other one: ${placement(0)} and ${placement(1)}" }
+
+        context.setScreen { null }
+        context.onClient {
+            Noisegate.config.tabs.clear()
             Noisegate.saveAndApply()
         }
     }

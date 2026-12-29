@@ -33,6 +33,14 @@ data class WindowPlacement(
         )
     }
 
+    /** Takes over the place of [other], so both windows share it. */
+    fun takeOver(other: WindowPlacement) {
+        x = other.x
+        y = other.y
+        width = other.width
+        lines = other.lines
+    }
+
     /** Takes over the position and size of [area]. */
     fun place(area: Area, screenWidth: Int, screenHeight: Int) {
         width = area.width.coerceAtLeast(MIN_WIDTH)

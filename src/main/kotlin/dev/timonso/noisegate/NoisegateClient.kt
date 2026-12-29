@@ -16,6 +16,7 @@ import dev.timonso.noisegate.gui.DeckScreen
 import dev.timonso.noisegate.gui.DeckView
 import dev.timonso.noisegate.gui.MessageMenu
 import dev.timonso.noisegate.gui.NoisegateScreen
+import dev.timonso.noisegate.gui.WheelScreen
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands
@@ -65,7 +66,7 @@ object NoisegateClient : ClientModInitializer {
                     drag.allowClick(event.x(), event.y(), event.button())
                 }
                 ScreenMouseEvents.allowMouseDrag(screen).register { _, event, _, _ -> drag.allowDrag(event.x(), event.y()) }
-                ScreenMouseEvents.allowMouseRelease(screen).register { _, _ -> drag.allowRelease() }
+                ScreenMouseEvents.allowMouseRelease(screen).register { _, event -> drag.allowRelease(event.x(), event.y()) }
                 // Returning false keeps the normal chat from scrolling as well.
                 ScreenMouseEvents.allowMouseScroll(screen).register { _, x, y, _, amount ->
                     !ChatWindows.scrollAt(x, y, amount.toInt() * SCROLLED_LINES)
@@ -117,7 +118,7 @@ object NoisegateClient : ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register { client ->
             while (deckKey.consumeClick()) {
                 if (Noisegate.config.deck.enabled) {
-                    client.gui.setScreen(DeckScreen(deckKey))
+                    client.gui.setScreen(if (Noisegate.config.deck.wheel) WheelScreen(deckKey) else DeckScreen(deckKey))
                 } else {
                     client.gui.hud.setOverlayMessage(Noisegate.text("deck.off"), false)
                 }
