@@ -2,9 +2,12 @@ package dev.timonso.noisegate.gui
 
 import dev.timonso.noisegate.Noisegate
 import dev.timonso.noisegate.Noisegate.text
+import dev.timonso.noisegate.NoisegateClient
 import dev.timonso.noisegate.chat.FilterLog
 import dev.timonso.noisegate.core.ChatTab
 import dev.timonso.noisegate.core.Counters
+import dev.timonso.noisegate.core.Deck
+import dev.timonso.noisegate.core.DeckButton
 import dev.timonso.noisegate.core.FilterRule
 import dev.timonso.noisegate.core.NoisegateConfig
 import dev.timonso.noisegate.core.PatternSet
@@ -22,10 +25,11 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 /** The main screen with the pages for rules, tabs, the log, the statistics and the options. */
-class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
-    private enum class Page(val icon: Icon) { RULES(Icon.RULES), TABS(Icon.TABS), LOG(Icon.LOG), STATS(Icon.STATS), OPTIONS(Icon.OPTIONS) }
+class NoisegateScreen(parent: Screen?, private var page: Page = Page.RULES) : PanelScreen(text("title"), parent) {
+    enum class Page(val icon: Icon) {
+        RULES(Icon.RULES), TABS(Icon.TABS), DECK(Icon.DECK), LOG(Icon.LOG), STATS(Icon.STATS), OPTIONS(Icon.OPTIONS)
+    }
 
-    private var page = Page.RULES
     private var scroll = 0
     private var pageChanged = 0L
     private var selectedTab: HeaderTab? = null
@@ -42,6 +46,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         when (page) {
             Page.RULES -> buildRules()
             Page.TABS -> buildTabs()
+            Page.DECK -> buildDeck()
             Page.LOG -> buildLog()
             Page.STATS -> buildStats()
             Page.OPTIONS -> buildOptions()
@@ -237,6 +242,57 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
         minecraft.gui.setScreen(TabEditorScreen(this, draft) { saved -> change { tabs.store(index, saved) } })
     }
 
+    // Deck
+
+    private fun buildDeck() {
+        val deck = config.deck
+        var buttonWidth = 0
+        if (deck.buttons.size < Deck.MAX_BUTTONS) {
+            buttonWidth = addHeaderButton(text("deck.add"), Icon.ADD, ButtonStyle.PRIMARY) { editButton(null) }
+        }
+        describe("page.deck.info", contentWidth - buttonWidth - 6)
+
+        val items = buildList<Item> {
+            val key = NoisegateClient.deckKeyName()
+            add(
+                Option("deck", Icon.DECK, deck.enabled, text("options.deck.info", key)) { y ->
+                    addSwitch("deck", y, deck.enabled) { this.deck.enabled = !this.deck.enabled }
+                },
+            )
+            add(switchOption("deck_screen", Icon.WINDOW, deck.onScreen) { this.deck.onScreen = !this.deck.onScreen })
+            add(switchOption("deck_keep_open", Icon.LOCK, deck.keepOpen) { this.deck.keepOpen = !this.deck.keepOpen })
+            add(columnsOption())
+            add(Heading("deck_buttons"))
+            deck.buttons.indices.forEach { add(DeckRow(it)) }
+        }
+        layOut(items)
+    }
+
+    private fun columnsOption() = Option("deck_columns", Icon.TABS) { y ->
+        val columns = config.deck.columns
+        val next = if (columns >= Deck.COLUMNS.last) Deck.COLUMNS.first else columns + 1
+        add(FlatButton(right - 35, y + 6, 30, 16, Component.literal("$columns")) { change { deck.columns = next } })
+    }
+
+    private fun drawDeckRow(index: Int, y: Int) {
+        val button = config.deck.buttons[index]
+        val color = Theme.opaque(button.color)
+        val textWidth = contentWidth - 30 - ACTIONS_WIDTH - 8
+        draw {
+            it.fillFramed(left, y, contentWidth, ROW_HEIGHT - 2, Theme.CARD, Theme.BORDER)
+            it.fillBox(left + 4, y + 4, 20, 20, Theme.faint(color))
+            DeckView.drawIcon(it, button.icon, left + 6, y + 6, color)
+        }
+        drawText(button.label, left + 30, y + 5, maxWidth = textWidth)
+        drawText(button.message, left + 30, y + 16, Theme.TEXT_MUTED, textWidth)
+        addListActions(config.deck.buttons, index, y, right - ACTIONS_WIDTH - 5) { editButton(index) }
+    }
+
+    private fun editButton(index: Int?) {
+        val draft = index?.let { config.deck.buttons[it].copy() } ?: DeckButton()
+        minecraft.gui.setScreen(DeckButtonEditorScreen(this, draft) { saved -> change { deck.buttons.store(index, saved) } })
+    }
+
     // Log
 
     private fun buildLog() {
@@ -414,6 +470,8 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
 
     private class Heading(val key: String) : Item(HEADING_HEIGHT)
 
+    private class DeckRow(val index: Int) : Item(ROW_HEIGHT)
+
     /** [addControl] gets the y position of the row and adds a switch or something similar in the [reserved] space. */
     private class Option(
         val key: String, val icon: Icon, val isOn: Boolean = true, val info: Component? = null,
@@ -467,6 +525,7 @@ class NoisegateScreen(parent: Screen?) : PanelScreen(text("title"), parent) {
             when (item) {
                 is Heading -> drawHeading(item, y)
                 is Option -> drawOption(item, y)
+                is DeckRow -> drawDeckRow(item.index, y)
             }
             y += item.height
             shown++

@@ -4,7 +4,7 @@ import dev.timonso.noisegate.core.NoisegateConfig
 
 /** Settings that belong together and can be taken from another profile. */
 enum class SettingGroup {
-    TIMESTAMPS, HISTORY, REPEATS, TAB_BAR, MAIN_CHAT;
+    TIMESTAMPS, HISTORY, REPEATS, TAB_BAR, MAIN_CHAT, DECK;
 
     fun differs(first: NoisegateConfig, second: NoisegateConfig): Boolean = values(first) != values(second)
 
@@ -26,6 +26,7 @@ enum class SettingGroup {
                 to.mainChat = from.mainChat?.copy()
                 to.mainChatColor = from.mainChatColor
             }
+            DECK -> to.deck = from.deck.duplicate()
         }
     }
 
@@ -40,5 +41,6 @@ enum class SettingGroup {
         REPEATS -> listOf(config.mergeRepeats, config.mergeWindowSeconds)
         TAB_BAR -> listOf(config.showTabs)
         MAIN_CHAT -> listOf(config.mainChat, config.mainChatColor)
+        DECK -> listOf(config.deck)
     }
 }

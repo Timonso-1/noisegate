@@ -19,6 +19,7 @@ data class NoisegateConfig(
     var mainChatColor: Int = 0x60A5FA,
     /** While false, windows can be moved and resized in the open chat. */
     var layoutLocked: Boolean = false,
+    var deck: Deck = Deck(),
 ) {
     companion object {
         /** Examples to start from. They are disabled, so a fresh install changes nothing. */

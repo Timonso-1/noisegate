@@ -40,6 +40,7 @@ class ConfigStore(private val file: Path) {
     private fun requireComplete(config: NoisegateConfig): NoisegateConfig = config.copy(
         rules = config.rules.map { it.copy() }.toMutableList(),
         tabs = config.tabs.map { it.duplicate() }.filter { it != OLD_ALL_TAB }.toMutableList(),
+        deck = config.deck.duplicate(),
     )
 
     private companion object {

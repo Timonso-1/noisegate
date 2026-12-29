@@ -4,10 +4,16 @@ import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.brigadier.Command
 import dev.timonso.noisegate.chat.ChatTabs
 import dev.timonso.noisegate.chat.ChatWindows
+import dev.timonso.noisegate.chat.DeckActions
 import dev.timonso.noisegate.chat.MessagePipeline
+import dev.timonso.noisegate.compat.Versioned
+import dev.timonso.noisegate.core.DeckLayout
 import dev.timonso.noisegate.gui.ChatTabBar
 import dev.timonso.noisegate.gui.ChatWindowDrag
 import dev.timonso.noisegate.gui.CopyNoticeLayer
+import dev.timonso.noisegate.gui.DeckKey
+import dev.timonso.noisegate.gui.DeckScreen
+import dev.timonso.noisegate.gui.DeckView
 import dev.timonso.noisegate.gui.MessageMenu
 import dev.timonso.noisegate.gui.NoisegateScreen
 import net.fabricmc.api.ClientModInitializer
@@ -31,15 +37,23 @@ object NoisegateClient : ClientModInitializer {
     private const val SCROLLED_LINES = 3
     private const val TICKS_BETWEEN_SAVES = 20 * 60
 
+    private lateinit var deckKey: KeyMapping
+
+    /** The name of the key that opens the deck, as it is set in the controls of the game. */
+    fun deckKeyName(): String = deckKey.translatedKeyMessage.string
+
     override fun onInitializeClient() {
         Noisegate.reload()
         Noisegate.loadStatistics()
         registerStatistics()
         registerKey()
+        registerDeck()
         registerCommand()
 
         ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
             if (screen is ChatScreen) {
+                // Comes first, so a click on the deck does not reach anything below it.
+                addDeckTo(screen)
                 ChatTabBar.addTo(screen)
                 Screens.getWidgets(screen).add(CopyNoticeLayer())
                 val menu = MessageMenu(screen)
@@ -85,11 +99,45 @@ object NoisegateClient : ClientModInitializer {
 
     private fun registerKey() {
         val category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(Noisegate.MOD_ID, "main"))
+        deckKey = KeyMappingHelper.registerKeyMapping(
+            KeyMapping("key.noisegate.deck", InputConstants.Type.KEYBOARD, InputConstants.KEY_B, category),
+        )
         val openSettings = KeyMappingHelper.registerKeyMapping(
             KeyMapping("key.noisegate.open", InputConstants.Type.KEYBOARD, InputConstants.KEY_N, category),
         )
         ClientTickEvents.END_CLIENT_TICK.register { client ->
             while (openSettings.consumeClick()) client.gui.setScreen(NoisegateScreen(null))
+        }
+    }
+
+    private fun registerDeck() {
+        Versioned.addHudElement(Identifier.fromNamespaceAndPath(Noisegate.MOD_ID, "deck")) { graphics ->
+            DeckView.drawOnScreen(graphics, deckKeyName())
+        }
+        ClientTickEvents.END_CLIENT_TICK.register { client ->
+            while (deckKey.consumeClick()) {
+                if (Noisegate.config.deck.enabled) {
+                    client.gui.setScreen(DeckScreen(deckKey))
+                } else {
+                    client.gui.hud.setOverlayMessage(Noisegate.text("deck.off"), false)
+                }
+            }
+        }
+    }
+
+    /** The deck on the screen can be clicked while the chat is open. */
+    private fun addDeckTo(screen: ChatScreen) {
+        if (!DeckView.isOnScreen()) return
+        val deck = Noisegate.config.deck
+        val layout = DeckLayout(deck, screen.width, screen.height)
+        deck.buttons.forEachIndexed { index, button ->
+            Screens.getWidgets(screen).add(DeckKey(layout.key(index), button) { DeckActions.press(button) })
+        }
+        ScreenMouseEvents.allowMouseClick(screen).register { _, event ->
+            if (!layout.area.contains(event.x(), event.y())) return@register true
+            val index = deck.buttons.indices.firstOrNull { layout.key(it).contains(event.x(), event.y()) }
+            if (index != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) DeckActions.press(deck.buttons[index])
+            false
         }
     }
 
