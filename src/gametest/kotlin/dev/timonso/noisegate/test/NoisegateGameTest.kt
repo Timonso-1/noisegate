@@ -62,6 +62,27 @@ class NoisegateGameTest : FabricClientGameTest {
             checkMessageMenu(context)
             checkLongHistory(context)
             checkDragAndScreens(context)
+            checkExclusiveTab(context)
+        }
+    }
+
+    private fun checkExclusiveTab(context: ClientGameTestContext) {
+        context.onClient { client ->
+            Noisegate.config.enabled = true
+            Noisegate.config.showTabs = true
+            Noisegate.config.tabs.clear()
+            Noisegate.config.tabs += ChatTab(name = "Events", pattern = "was slain", onlyInThisTab = true)
+            Noisegate.saveAndApply()
+            ChatTabs.reset()
+
+            client.gui.hud.chat.addServerSystemMessage(Component.literal("Zoe was slain by Creeper"))
+            val death = ChatHistory.messages.last().content
+            checkEquals(false, ChatTabs.shows(death))
+            checkEquals(0, ChatTabs.views[0].unread)
+            checkEquals(1, ChatTabs.views[1].unread)
+            ChatTabs.select(1)
+            checkEquals(true, ChatTabs.shows(death))
+            ChatTabs.select(0)
         }
     }
 

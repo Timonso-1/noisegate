@@ -44,8 +44,7 @@ class TabEditorScreen(
 
         val switches = nextRow("editor.options")
         addSwitch(switches, 0, 3, "tabs.window", Icon.WINDOW, tab.window != null) { tab.window = if (it) placement else null }
-        addSwitch(switches, 1, 3, "tabs.also_in_chat", Icon.COPY, tab.alsoInMainChat) { tab.alsoInMainChat = it }
-            .active = tab.window != null
+        addSwitch(switches, 1, 3, "tabs.also_in_chat", Icon.COPY, tab.shownInMainChat) { tab.shownInMainChat = it }
         addSwitch(switches, 2, 3, "tabs.only_highlighted", Icon.HIGHLIGHT, tab.onlyHighlighted) { tab.onlyHighlighted = it }
 
         resultY = switches + fieldHeight + 6

@@ -94,7 +94,8 @@ Windows snap to the edges of the screen and to each other. The editor shows how 
 The main chat always exists. It can be moved and resized in the same way, a right-click puts it back to its original place.
 Every other tab and window can be switched off without deleting it.
 
-Messages in a window disappear from the normal chat unless "Main chat too" is switched on.
+Messages in a window disappear from the normal chat unless "Main chat too" is switched on. Tabs have the same switch:
+it is on at first, and switching it off leaves their messages to the tab alone.
 While the chat is open, every window shows its frame and name, even if it is empty.
 Links, commands and hover texts work in windows as well, and the mouse wheel scrolls them.
 

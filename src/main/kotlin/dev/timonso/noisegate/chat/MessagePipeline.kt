@@ -55,7 +55,7 @@ object MessagePipeline {
         val copies = mergeRepeats(chat, text)
         val shown = decorate(ComponentEditor.apply(content, verdict.edits), copies)
         val shownIn = ChatWindows.namesShowing(info) + ChatTabs.namesShowing(info)
-        val inMainChat = !ChatWindows.claims(info)
+        val inMainChat = !ChatWindows.claims(info) && !ChatTabs.claims(info)
         Noisegate.count { countShown(shownIn, inMainChat, repeated = copies > 1) }
         MessageInfo.remember(shown, info)
         val shownTag = highlightTag(verdict) ?: tag

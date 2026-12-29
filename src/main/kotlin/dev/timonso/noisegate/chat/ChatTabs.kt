@@ -13,6 +13,8 @@ import net.minecraft.network.chat.Component
 object ChatTabs {
     /** [label] stays a component, because the tabs are created before the game has loaded its translations. */
     class View(private val label: Component, tab: ChatTab, playerName: String) {
+        /** Whether the main chat leaves the messages of this tab out. */
+        val exclusive = tab.onlyInThisTab
         val color: Int = tab.color
         private val filter = TabFilter(tab, playerName)
         var unread = 0
@@ -40,6 +42,13 @@ object ChatTabs {
         refreshChat()
     }
 
+    /** Whether the main chat leaves out this message, because it has its place in another tab. */
+    fun claims(info: MessageInfo): Boolean = isActive && views.drop(1).any { it.exclusive && it.shows(info) }
+
+    /** Whether the tab at [index] lists this message. The first one is the main chat. */
+    private fun lists(index: Int, info: MessageInfo): Boolean =
+        views[index].shows(info) && (index != 0 || !claims(info))
+
     /** The names of the tabs this message appears in, without the main chat. */
     fun namesShowing(info: MessageInfo): List<String> =
         if (ChatWindows.claims(info)) emptyList() else views.drop(1).filter { it.shows(info) }.map { it.name }
@@ -54,13 +63,13 @@ object ChatTabs {
     @JvmStatic
     fun shows(content: Component): Boolean {
         val info = MessageInfo.of(content)
-        return !ChatWindows.claims(info) && (!isActive || views[selected].shows(info))
+        return !ChatWindows.claims(info) && (!isActive || lists(selected, info))
     }
 
     /** A message is unread in every tab that shows it unless the selected tab shows it as well. */
     fun countUnread(info: MessageInfo) {
-        if (!isActive || ChatWindows.claims(info) || views[selected].shows(info)) return
-        views.filter { it.shows(info) }.forEach { it.unread++ }
+        if (!isActive || ChatWindows.claims(info) || lists(selected, info)) return
+        views.indices.filter { lists(it, info) }.forEach { views[it].unread++ }
     }
 
     fun reset() {
