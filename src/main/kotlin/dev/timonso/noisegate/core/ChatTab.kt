@@ -14,6 +14,8 @@ data class ChatTab(
     var window: WindowPlacement? = null,
     /** Only matters for windows: whether the normal chat shows the messages as well. */
     var alsoInMainChat: Boolean = false,
+    /** Only matters for tabs: whether the main chat leaves the messages to this tab. Off, so old tabs keep their messages in both. */
+    var onlyInThisTab: Boolean = false,
     var color: Int = FilterRule.DEFAULT_COLOR,
     /** Further patterns besides [pattern]. A message only has to match one of them. */
     var morePatterns: List<String> = emptyList(),
@@ -25,6 +27,13 @@ data class ChatTab(
         pattern = filled.firstOrNull().orEmpty()
         morePatterns = filled.drop(1)
     }
+
+    /** Whether the main chat shows the messages of this tab or window too. */
+    var shownInMainChat: Boolean
+        get() = if (window != null) alsoInMainChat else !onlyInThisTab
+        set(value) {
+            if (window != null) alsoInMainChat = value else onlyInThisTab = !value
+        }
 
     /** A copy that shares nothing with the original, unlike [copy]. */
     fun duplicate(): ChatTab = copy(window = window?.copy())

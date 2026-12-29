@@ -87,7 +87,7 @@
   "noisegate.tabs.window": "Window",
   "noisegate.tabs.window.info": "Gets its own place on the screen instead of a tab.",
   "noisegate.tabs.also_in_chat": "Main chat too",
-  "noisegate.tabs.also_in_chat.info": "The normal chat shows these messages as well.",
+  "noisegate.tabs.also_in_chat.info": "On: the main chat shows these messages as well. Off: the main chat leaves these messages out.",
   "noisegate.tabs.preview": "Matches %s of the last %s messages",
   "noisegate.layout.title": "Arrange",
   "noisegate.layout.add": "New window",

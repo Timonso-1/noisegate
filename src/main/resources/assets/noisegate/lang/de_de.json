@@ -87,7 +87,7 @@
   "noisegate.tabs.window": "Fenster",
   "noisegate.tabs.window.info": "Bekommt einen eigenen Platz auf dem Bildschirm statt eines Tabs.",
   "noisegate.tabs.also_in_chat": "Auch im Chat",
-  "noisegate.tabs.also_in_chat.info": "Der normale Chat zeigt diese Nachrichten zusätzlich.",
+  "noisegate.tabs.also_in_chat.info": "An: Der Hauptchat zeigt diese Nachrichten auch. Aus: Der Hauptchat blendet diese Nachrichten aus.",
   "noisegate.tabs.preview": "Trifft %s der letzten %s Nachrichten",
   "noisegate.layout.title": "Anordnen",
   "noisegate.layout.add": "Neues Fenster",
