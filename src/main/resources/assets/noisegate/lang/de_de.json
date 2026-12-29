@@ -250,5 +250,6 @@
   "noisegate.options.deck.info_wheel": "%s halten, loslassen sendet",
   "noisegate.deck.hold": "Halten",
   "noisegate.deck.toggle": "Umschalten",
-  "noisegate.options.deck.info_toggle": "%s öffnet und schließt, Klick sendet"
+  "noisegate.options.deck.info_toggle": "%s öffnet und schließt, Klick sendet",
+  "noisegate.editor.name.taken": "Name ist schon vergeben"
 }

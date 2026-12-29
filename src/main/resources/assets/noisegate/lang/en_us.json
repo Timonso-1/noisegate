@@ -250,5 +250,6 @@
   "noisegate.options.deck.info_wheel": "Hold %s, let go to send",
   "noisegate.deck.hold": "Hold",
   "noisegate.deck.toggle": "Toggle",
-  "noisegate.options.deck.info_toggle": "%s opens and closes, click sends"
+  "noisegate.options.deck.info_toggle": "%s opens and closes, click sends",
+  "noisegate.editor.name.taken": "Name is already used"
 }

@@ -154,7 +154,7 @@ class NoisegateGameTest : FabricClientGameTest {
         context.setScreen { NoisegateScreen(null, NoisegateScreen.Page.DECK) }
         context.waitTicks(2)
         capture(context, "deck-settings")
-        context.setScreen { DeckButtonEditorScreen(NoisegateScreen(null), Noisegate.config.deck.buttons[4].copy()) {} }
+        context.setScreen { DeckButtonEditorScreen(NoisegateScreen(null), Noisegate.config.deck.buttons[4].copy(), 4) {} }
         context.waitTicks(2)
         capture(context, "deck-editor")
         context.setScreen { ItemPickerScreen(NoisegateScreen(null)) {} }

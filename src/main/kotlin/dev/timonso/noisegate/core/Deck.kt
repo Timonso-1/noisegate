@@ -57,6 +57,10 @@ data class Deck(
 
     fun buttonFor(key: String): DeckButton? = buttons.firstOrNull { it.key.isNotEmpty() && it.key == key }
 
+    /** Whether a button other than the one at [except] is already shown as [label]. Case does not matter. */
+    fun hasLabel(label: String, except: Int? = null): Boolean = buttons.withIndex()
+        .any { (index, button) -> index != except && button.label.trim().equals(label.trim(), ignoreCase = true) }
+
     /** Puts [button] at [index], or at the end. A key belongs to one button only, so others lose it. */
     fun store(index: Int?, button: DeckButton) {
         if (button.key.isNotEmpty()) buttons.filter { it.key == button.key }.forEach { it.key = "" }

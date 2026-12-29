@@ -13,6 +13,8 @@ import net.minecraft.network.chat.Component
 class DeckButtonEditorScreen(
     parent: Screen,
     private val button: DeckButton,
+    /** The place of the button in the deck, null for a new one. */
+    private val index: Int?,
     /** Null for a new button. */
     private val onDelete: (() -> Unit)? = null,
     private val onSave: (DeckButton) -> Unit,
@@ -29,6 +31,7 @@ class DeckButtonEditorScreen(
     override fun buildForm() {
         val name = addInput(fieldLeft, nextRow("editor.name"), fieldWidth, fieldHeight, text("editor.name"), button.name) {
             button.name = it
+            updateSaveButton()
         }
         name.setMaxLength(DeckButton.MAX_NAME)
 
@@ -60,6 +63,20 @@ class DeckButtonEditorScreen(
         addColorRow({ button.color }) { button.color = it }
         buildKeyRow()
         addDeleteButton()
+        drawNameWarning()
+    }
+
+    /** Two buttons that look the same could not be told apart. */
+    private fun isNameTaken(): Boolean = button.label.isNotBlank() && Noisegate.config.deck.hasLabel(button.label, index)
+
+    /** Next to the title, because the rows of the form are all in use. */
+    private fun drawNameWarning() {
+        val start = left + 17 + font.width(title) + 8
+        draw {
+            if (!isNameTaken()) return@draw
+            val warning = font.shorten(text("editor.name.taken").string, right - start)
+            it.text(font, warning, start, top + 8, Theme.opaque(Theme.DANGER), false)
+        }
     }
 
     private fun addDeleteButton() {
@@ -124,7 +141,7 @@ class DeckButtonEditorScreen(
         return true
     }
 
-    override fun canSave(): Boolean = button.outgoing() != null
+    override fun canSave(): Boolean = button.outgoing() != null && !isNameTaken()
 
     override fun save() = onSave(button)
 }

@@ -376,7 +376,7 @@ class NoisegateScreen(parent: Screen?, private var page: Page = Page.RULES) : Pa
     private fun editButton(index: Int?) {
         val draft = index?.let { config.deck.buttons[it].copy() } ?: DeckButton()
         val delete: (() -> Unit)? = index?.let { { change { deck.buttons.removeAt(it) } } }
-        minecraft.gui.setScreen(DeckButtonEditorScreen(this, draft, delete) { saved -> change { deck.store(index, saved) } })
+        minecraft.gui.setScreen(DeckButtonEditorScreen(this, draft, index, delete) { saved -> change { deck.store(index, saved) } })
     }
 
     // Log
