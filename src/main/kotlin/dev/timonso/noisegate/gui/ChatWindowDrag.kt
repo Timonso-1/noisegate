@@ -94,7 +94,7 @@ class ChatWindowDrag(private val screen: ChatScreen) {
             val chatTab = Noisegate.config.tabs.firstOrNull { it.window === tab.placement } ?: return
             MovableWindow(chatTab.name, chatTab.color, tab.placement, chatTab)
         }
-        drag = WindowDrag(window, resizing = false, tab.x, tab.y, screen.width, screen.height)
+        drag = WindowDrag(window, resizing = false, tab.x, tab.y, screen.width, screen.height, pulledOut = true)
     }
 
     private companion object {

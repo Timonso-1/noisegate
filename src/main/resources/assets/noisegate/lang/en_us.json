@@ -91,7 +91,7 @@
   "noisegate.tabs.preview": "Matches %s of the last %s messages",
   "noisegate.layout.title": "Arrange",
   "noisegate.layout.add": "New window",
-  "noisegate.layout.hint": "Drag to move, pull the corner to resize. Right-click edits a window or resets the main chat.",
+  "noisegate.layout.hint": "Drag to move, pull the corner to resize. Right-click edits a window or resets the main chat. Pull a name out of a box to separate it.",
   "noisegate.filter": "Filter",
   "noisegate.page.rules.info": "Run from top to bottom",
   "noisegate.page.tabs.info": "Your views of the chat",

@@ -91,7 +91,7 @@
   "noisegate.tabs.preview": "Trifft %s der letzten %s Nachrichten",
   "noisegate.layout.title": "Anordnen",
   "noisegate.layout.add": "Neues Fenster",
-  "noisegate.layout.hint": "Ziehen: verschieben, Ecke: Größe. Rechtsklick: Fenster bearbeiten oder Hauptchat zurücksetzen.",
+  "noisegate.layout.hint": "Ziehen: verschieben, Ecke: Größe. Rechtsklick: Fenster bearbeiten oder Hauptchat zurücksetzen. Einen Namen aus einem Kasten ziehen, um ihn zu trennen.",
   "noisegate.filter": "Filter",
   "noisegate.page.rules.info": "Laufen von oben nach unten",
   "noisegate.page.tabs.info": "Deine Ansichten vom Chat",

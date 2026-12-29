@@ -12,11 +12,18 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
+import kotlin.math.abs
 
 /** Moves and resizes the chat windows with the mouse while the game stays visible. */
 class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.title")) {
 
+    /** The name of one window in a shared box. Pulling it takes that window out. */
+    private class Chip(val area: Area, val window: MovableWindow)
+
     private var drag: WindowDrag? = null
+    private var pulled: Chip? = null
+    private var pullX = 0.0
+    private var pullY = 0.0
 
     override val blursGame: Boolean get() = false
 
@@ -60,11 +67,38 @@ class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.t
 
     private fun areaOf(placement: WindowPlacement): Area = placement.areaOn(width, height)
 
+    /** The names in a shared box, one below the other in its middle. */
+    private fun chipsOf(item: MovableWindow): List<Chip> {
+        if (item.mates.isEmpty()) return emptyList()
+        val config = Noisegate.config
+        val main = if (item.tab != null) null else {
+            MovableWindow(text("main_chat").string, config.mainChatColor, item.placement, null)
+        }
+        val windows = listOfNotNull(main) + config.tabs.filter { it.enabled && it.window == item.placement }
+            .map { MovableWindow(it.name, it.color, it.window!!, it) }
+        val box = areaOf(item.placement)
+        val top = box.y + (box.height - windows.size * CHIP_STEP) / 2
+        return windows.mapIndexed { index, window ->
+            val chipWidth = font.width(window.name) + 10
+            Chip(Area(box.x + (box.width - chipWidth) / 2, top + index * CHIP_STEP, chipWidth, CHIP_STEP - 2), window)
+        }
+    }
+
     private fun isOnHandle(area: Area, x: Double, y: Double): Boolean =
         x >= area.right - HANDLE_SIZE && y >= area.bottom - HANDLE_SIZE
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
         if (super.mouseClicked(event, doubleClick)) return true
+
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+            val chip = items.flatMap(::chipsOf).lastOrNull { it.area.contains(event.x(), event.y()) }
+            if (chip != null) {
+                pulled = chip
+                pullX = event.x()
+                pullY = event.y()
+                return true
+            }
+        }
 
         val item = items.lastOrNull { areaOf(it.placement).contains(event.x(), event.y()) } ?: return false
         val area = areaOf(item.placement)
@@ -82,12 +116,23 @@ class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.t
     }
 
     override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
+        pulled?.let { chip ->
+            if (abs(event.x() - pullX) < PULL && abs(event.y() - pullY) < PULL) return true
+            pulled = null
+            drag = WindowDrag(chip.window, resizing = false, pullX, pullY, width, height, pulledOut = true)
+        }
         val current = drag ?: return super.mouseDragged(event, deltaX, deltaY)
         if (current.moveTo(event.x(), event.y(), items)) Noisegate.saveAndApply()
+        // The window may just have left its box.
+        if (current.window.mates.isEmpty()) items = MovableWindow.all(width, height)
         return true
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        if (pulled != null) {
+            pulled = null
+            return true
+        }
         val current = drag
         if (current != null) {
             drag = null
@@ -103,7 +148,7 @@ class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.t
     override fun drawBelowWidgets(graphics: GuiGraphicsExtractor) {
         for (item in items) {
             val area = areaOf(item.placement)
-            val color = if (drag?.window === item) Theme.TEXT else Theme.opaque(item.color)
+            val color = if (drag?.window?.placement === item.placement) Theme.TEXT else Theme.opaque(item.color)
             graphics.fill(area.x, area.y, area.right, area.bottom, BOX)
             graphics.fill(area.x, area.y, area.right, area.y + 1, color)
             graphics.fill(area.x, area.bottom - 1, area.right, area.bottom, color)
@@ -111,8 +156,16 @@ class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.t
             graphics.fill(area.right - 1, area.y, area.right, area.bottom, color)
             graphics.fill(area.right - HANDLE_SIZE, area.bottom - HANDLE_SIZE, area.right, area.bottom, color)
 
-            val name = font.plainSubstrByWidth(item.name, area.width - 8)
-            graphics.text(font, name, area.x + (area.width - font.width(name)) / 2, area.y + (area.height - 8) / 2, Theme.TEXT, true)
+            val chips = chipsOf(item)
+            if (chips.isEmpty()) {
+                val name = font.plainSubstrByWidth(item.name, area.width - 8)
+                graphics.text(font, name, area.x + (area.width - font.width(name)) / 2, area.y + (area.height - 8) / 2, Theme.TEXT, true)
+            }
+            for (chip in chips) {
+                val bounds = chip.area
+                graphics.fill(bounds.x, bounds.y, bounds.right, bounds.bottom, Theme.dark(chip.window.color))
+                graphics.text(font, chip.window.name, bounds.x + 5, bounds.y + 2, Theme.opaque(chip.window.color), false)
+            }
         }
         val addWidth = FlatButton.widthFor(text("layout.add"), hasIcon = true)
         graphics.fillFramed((width - barWidth(addWidth)) / 2, BAR_TOP, barWidth(addWidth), 22, Theme.PANEL, Theme.BORDER)
@@ -124,6 +177,8 @@ class LayoutScreen(private val parent: Screen?) : VersionedScreen(text("layout.t
 
     private companion object {
         const val HANDLE_SIZE = 7
+        const val CHIP_STEP = 14
+        const val PULL = 4
         const val BOX = 0xA0101820.toInt()
         const val BAR_TOP = 4
         const val HELP_WIDTH = 16

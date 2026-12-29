@@ -41,6 +41,8 @@ class MovableWindow(
 class WindowDrag(
     val window: MovableWindow, private val resizing: Boolean,
     mouseX: Double, mouseY: Double, private val screenWidth: Int, private val screenHeight: Int,
+    /** The window is just leaving a shared box. That box must not pull it back in. */
+    private val pulledOut: Boolean = false,
 ) {
     private val start = window.placement.areaOn(screenWidth, screenHeight)
 
@@ -75,14 +77,15 @@ class WindowDrag(
 
     /**
      * Dropping a window onto the title of another one, or of the main chat, puts them into one box with tabs.
-     * It is enough if the two titles overlap, because the title of a window changes sides while it is moved.
+     * It is enough if the two titles overlap. A window that was pulled out of a box has to be dropped with the
+     * mouse on a title, otherwise pulling it sideways would put it right back.
      * The windows have to be rebuilt afterwards.
      */
     fun drop(mouseX: Double, mouseY: Double, others: List<MovableWindow>) {
         if (resizing || !hasMoved) return
         val own = titleOf(window)
         val target = others.lastOrNull {
-            !isDragged(it) && titleOf(it).let { title -> title.contains(mouseX, mouseY) || title.overlaps(own) }
+            !isDragged(it) && titleOf(it).let { title -> title.contains(mouseX, mouseY) || !pulledOut && title.overlaps(own) }
         } ?: return
         val config = Noisegate.config
         // Minecraft's own chat has to be drawn by the mod to share its place.
@@ -103,4 +106,5 @@ class WindowDrag(
 
     private fun areasOf(others: List<MovableWindow>): List<Area> =
         others.filterNot(::isDragged).map { it.placement.areaOn(screenWidth, screenHeight) }
+            .filterNot { pulledOut && it == start }
 }

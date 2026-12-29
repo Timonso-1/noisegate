@@ -708,6 +708,20 @@ class NoisegateGameTest : FabricClientGameTest {
         drag(own.x + 6.0, own.y + 5.0, target.x + 40.0, target.y + 5.0)
         check(shared()) { "The window did not join the other one: ${placement(0)} and ${placement(1)}" }
 
+        // On the arrange screen a name is pulled out of the box, here to the side along the titles.
+        context.setScreen { LayoutScreen(null) }
+        context.waitTicks(2)
+        capture(context, "arrange-box")
+        val (middleX, middleY) = context.fromClient { client ->
+            val screen = client.gui.screen()!!
+            val area = Noisegate.config.tabs[0].window!!.areaOn(screen.width, screen.height)
+            // The second of two names, just below the middle.
+            area.x + area.width / 2.0 to area.y + area.height / 2.0 + 5
+        }
+        drag(middleX, middleY, middleX + 90.0, middleY)
+        check(!shared()) { "The name was not pulled out of the box: ${placement(0)}" }
+        context.takeScreenshot("arrange-box-apart")
+
         // Onto the title of the main chat, which was never moved: the chat gets a tab as well.
         context.setScreen { null }
         context.onClient {
