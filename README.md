@@ -30,9 +30,10 @@
 - **Right click** on a message to copy it (with a short confirmation), make a rule from it or hide the player
 - **Evasion check** that also finds spellings such as `b4d`, `b.a.d` or `bäd`
 - **Live preview** in the rule editor: type a message and see what the rule does to it
-- **Deck**: your own buttons with an item icon that send a message or command, like a stream deck inside the game (off by default)
+- **Deck**: your own buttons with an item icon that send a message or command, like a stream deck inside the game, as a grid or a wheel and with own hotkeys (off by default)
 - **Chat tabs** with their own filters, colours and a counter for unread messages
 - **Chat windows** that can be placed anywhere, for example for team chat, joins or deaths
+- **Boxes with tabs**: several windows, or a window and the main chat, share one place
 - **Repeats** are merged into one line with a counter
 - **Log** of everything that was hidden or changed, so nothing gets lost
 - **Timestamps**, optional, with 12 or 24 hours, seconds and any colour
@@ -48,12 +49,12 @@ Chat windows with their own filters and colours, placed freely on the screen (na
 
 The settings:
 
-<img src="docs/screenshots/settings.png" alt="Settings with a list of all chat windows, their patterns, colours and switches">
+<img src="docs/screenshots/settings.png" alt="Settings page Tabs and windows with the main chat, two chat windows and a tab, each with its switches">
 
 ## Installation
 
 1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft 26.3 or 26.4.1.
-2. Put [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) and the Noisegate jar for your Minecraft version into the `mods` folder.
+2. Put [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) and the Noisegate jar for your Minecraft version from the [releases](https://github.com/Timonso-1/noisegate/releases/latest) into the `mods` folder.
 3. Optional: [Mod Menu](https://modrinth.com/mod/modmenu) adds a settings button to the mod list.
 
 ## Usage
@@ -61,7 +62,7 @@ The settings:
 Open the settings with <kbd>N</kbd>, with `/noisegate` or with the gear next to the chat tabs.
 Three example rules are included and switched off.
 
-To use the deck, switch it on in the settings under "Deck" and add buttons. <kbd>B</kbd> opens it, <kbd>1</kbd> to <kbd>9</kbd> press the first buttons, and the title bar moves it. Every button can also get its own key, which sends its message right away while playing. The deck can also open as a wheel like the one for emotes: hold <kbd>B</kbd>, move the mouse towards a button and let go. With "Toggle" instead of "Hold", a tap opens the wheel, a click sends and another tap closes it. It can also stay on the screen, where it is clickable while the chat is open. There is a pause of one second between two messages, so the server does not take it for spam.
+To use the deck, switch it on in the settings under "Deck" and add buttons. <kbd>B</kbd> opens it, <kbd>1</kbd> to <kbd>9</kbd> press the first buttons, and the title bar moves it. Every button can also get its own key, which sends its message right away while playing. The deck can also open as a wheel like the one for emotes: hold <kbd>B</kbd>, move the mouse towards a button and let go. With "Toggle" instead of "Hold", a tap opens the wheel, a click sends and another tap closes it. It can also stay on the screen, where it is clickable while the chat is open. Two buttons cannot have the same name. There is a pause of one second between two messages, so the server does not take it for spam.
 
 The statistics are kept in `config/noisegate-stats.json`. The file holds numbers and the names of rules and chats, never messages.
 Private messages you send are counted for `/msg`, `/tell`, `/w`, `/pm` and `/r`, received ones show up in the count of their chat window.
@@ -95,12 +96,13 @@ A window is a tab with its own place on the screen. Open "Arrange" with the butt
 In the open chat an unlocked window can be grabbed anywhere. New messages always appear at its bottom edge.
 Windows snap to the edges of the screen and to each other. The editor shows how many of the latest messages match.
 
-Drag a window onto the title of another one, or of the main chat, to put both into one box with tabs, for example joins and deaths.
-With the chat open a click on a tab switches between them, and pulling a tab out of the title gives it its own place
-again. On the "Arrange" screen, pull a name out of the box. While the chat is closed, the box shows the tab that was chosen last.
-
 The main chat always exists. It can be moved and resized in the same way, a right-click puts it back to its original place.
 Every other tab and window can be switched off without deleting it.
+
+Drag a window onto the title of another one, or of the main chat, to put both into one box with tabs, for example joins and deaths.
+With the chat open a click on a tab switches between them, and pulling a tab out of the title gives it its own place
+again. On the "Arrange" screen, pull a name out of the box instead.
+While the chat is closed, the box shows the tab that was chosen last.
 
 Messages in a window disappear from the normal chat unless "Main chat too" is switched on. Tabs have the same switch:
 it is on at first, and switching it off leaves their messages to the tab alone.
