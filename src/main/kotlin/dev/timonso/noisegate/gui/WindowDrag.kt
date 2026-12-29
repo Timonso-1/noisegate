@@ -21,13 +21,18 @@ class MovableWindow(
             val config = Noisegate.config
             val mainPlacement = config.mainChat ?: ChatWindows.defaultMainPlacement(screenWidth, screenHeight)
             val name = Noisegate.text("main_chat").string
-            val windows = config.tabs.filter { it.enabled && it.window != null }
-            return listOf(MovableWindow(name, config.mainChatColor, mainPlacement, null)) +
-                WindowGroups.of(windows) { it.window!! }.map { group ->
-                    val front = ChatWindows.frontOf(group) { it.name }
-                    val mates = group.filter { it !== front }.map { it.window!! }
-                    MovableWindow(group.joinToString(" | ") { it.name }, front.color, front.window!!, front, mates)
-                }
+            val (docked, apart) = config.tabs.filter { it.enabled && it.window != null }
+                .partition { it.window == config.mainChat }
+            // Windows that share the place of the main chat belong to it and have no frame of their own.
+            val main = MovableWindow(
+                (listOf(name) + docked.map { it.name }).joinToString(" | "), config.mainChatColor, mainPlacement, null,
+                docked.map { it.window!! },
+            )
+            return listOf(main) + WindowGroups.of(apart) { it.window!! }.map { group ->
+                val front = ChatWindows.frontOf(group) { it.name }
+                val mates = group.filter { it !== front }.map { it.window!! }
+                MovableWindow(group.joinToString(" | ") { it.name }, front.color, front.window!!, front, mates)
+            }
         }
     }
 }
@@ -68,20 +73,30 @@ class WindowDrag(
         return true
     }
 
-    /** Dropping a window onto the title of another one puts them into one box with tabs. */
+    /**
+     * Dropping a window onto the title of another one, or of the main chat, puts them into one box with tabs.
+     * It is enough if the two titles overlap, because the title of a window changes sides while it is moved.
+     * The windows have to be rebuilt afterwards.
+     */
     fun drop(mouseX: Double, mouseY: Double, others: List<MovableWindow>) {
-        val tab = window.tab ?: return
         if (resizing || !hasMoved) return
+        val own = titleOf(window)
         val target = others.lastOrNull {
-            it.tab != null && !isDragged(it) &&
-                ChatWindows.handlesOf(it.placement, isMainChat = false).title.contains(mouseX, mouseY)
+            !isDragged(it) && titleOf(it).let { title -> title.contains(mouseX, mouseY) || title.overlaps(own) }
         } ?: return
+        val config = Noisegate.config
+        // Minecraft's own chat has to be drawn by the mod to share its place.
+        if (target.tab == null && config.mainChat == null) config.mainChat = target.placement.copy()
+
         // A copy first, because the target may be one of the objects that change.
         val place = target.placement.copy()
         window.placement.takeOver(place)
         window.mates.forEach { it.takeOver(place) }
-        ChatWindows.select(tab.name)
+        ChatWindows.select(window.tab?.name ?: ChatWindows.MAIN_KEY)
     }
+
+    private fun titleOf(other: MovableWindow): Area =
+        ChatWindows.handlesOf(other.placement, isMainChat = other.tab == null).title
 
     private fun isDragged(other: MovableWindow): Boolean =
         other.placement === window.placement || window.mates.any { it === other.placement }

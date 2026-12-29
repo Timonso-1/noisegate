@@ -247,5 +247,8 @@
   "noisegate.deck.key": "Taste %s",
   "noisegate.deck.view_grid": "Raster",
   "noisegate.deck.view_wheel": "Rad",
-  "noisegate.options.deck.info_wheel": "%s halten, loslassen sendet"
+  "noisegate.options.deck.info_wheel": "%s halten, loslassen sendet",
+  "noisegate.deck.hold": "Halten",
+  "noisegate.deck.toggle": "Umschalten",
+  "noisegate.options.deck.info_toggle": "%s öffnet und schließt, Klick sendet"
 }

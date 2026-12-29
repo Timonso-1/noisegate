@@ -297,10 +297,26 @@ class NoisegateScreen(parent: Screen?, private var page: Page = Page.RULES) : Pa
     /** The switch for the deck and below it the wheel, where a click edits a button or adds one. */
     private fun buildWheelPreview() {
         val deck = config.deck
-        val info = text("options.deck.info_wheel", NoisegateClient.deckKeyName())
+        val info = text(
+            if (deck.wheelToggle) "options.deck.info_toggle" else "options.deck.info_wheel", NoisegateClient.deckKeyName(),
+        )
+        val modes = listOf(false to text("deck.hold"), true to text("deck.toggle"))
+        val reserved = ToggleButton.WIDTH + 12 + modes.sumOf { (_, label) -> FlatButton.widthFor(label) + 3 }
         drawOption(
-            Option("deck", Icon.DECK, deck.enabled, info) { y ->
+            Option("deck", Icon.DECK, deck.enabled, info, reserved) { y ->
                 addSwitch("deck", y, deck.enabled) { this.deck.enabled = !this.deck.enabled }
+                // How the key opens the wheel.
+                var x = right - ToggleButton.WIDTH - 10
+                for ((toggle, label) in modes.asReversed()) {
+                    val width = FlatButton.widthFor(label)
+                    x -= width
+                    add(
+                        FlatButton(x, y + 6, width, 16, label, isOn = { config.deck.wheelToggle == toggle }) {
+                            change { this.deck.wheelToggle = toggle }
+                        },
+                    )
+                    x -= 3
+                }
             },
             listTop,
         )

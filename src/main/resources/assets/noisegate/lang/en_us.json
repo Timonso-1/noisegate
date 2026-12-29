@@ -247,5 +247,8 @@
   "noisegate.deck.key": "Key %s",
   "noisegate.deck.view_grid": "Grid",
   "noisegate.deck.view_wheel": "Wheel",
-  "noisegate.options.deck.info_wheel": "Hold %s, let go to send"
+  "noisegate.options.deck.info_wheel": "Hold %s, let go to send",
+  "noisegate.deck.hold": "Hold",
+  "noisegate.deck.toggle": "Toggle",
+  "noisegate.options.deck.info_toggle": "%s opens and closes, click sends"
 }

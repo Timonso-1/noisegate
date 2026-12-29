@@ -61,7 +61,7 @@ The settings:
 Open the settings with <kbd>N</kbd>, with `/noisegate` or with the gear next to the chat tabs.
 Three example rules are included and switched off.
 
-To use the deck, switch it on in the settings under "Deck" and add buttons. <kbd>B</kbd> opens it, <kbd>1</kbd> to <kbd>9</kbd> press the first buttons, and the title bar moves it. Every button can also get its own key, which sends its message right away while playing. The deck can also open as a wheel like the one for emotes: hold <kbd>B</kbd>, move the mouse towards a button and let go. It can also stay on the screen, where it is clickable while the chat is open. There is a pause of one second between two messages, so the server does not take it for spam.
+To use the deck, switch it on in the settings under "Deck" and add buttons. <kbd>B</kbd> opens it, <kbd>1</kbd> to <kbd>9</kbd> press the first buttons, and the title bar moves it. Every button can also get its own key, which sends its message right away while playing. The deck can also open as a wheel like the one for emotes: hold <kbd>B</kbd>, move the mouse towards a button and let go. With "Toggle" instead of "Hold", a tap opens the wheel, a click sends and another tap closes it. It can also stay on the screen, where it is clickable while the chat is open. There is a pause of one second between two messages, so the server does not take it for spam.
 
 The statistics are kept in `config/noisegate-stats.json`. The file holds numbers and the names of rules and chats, never messages.
 Private messages you send are counted for `/msg`, `/tell`, `/w`, `/pm` and `/r`, received ones show up in the count of their chat window.
@@ -94,7 +94,7 @@ A window is a tab with its own place on the screen. Open "Arrange" with the butt
 "Tabs & windows" page. Drag a window to move it, pull its corner to resize it and right-click it to edit it.
 Windows snap to the edges of the screen and to each other. The editor shows how many of the latest messages match.
 
-Drag a window onto the title of another one to put both into one box with tabs, for example joins and deaths.
+Drag a window onto the title of another one, or of the main chat, to put both into one box with tabs, for example joins and deaths.
 With the chat open a click on a tab switches between them, and pulling a tab out of the title gives it its own place
 again. While the chat is closed, the box shows the tab that was chosen last.
 

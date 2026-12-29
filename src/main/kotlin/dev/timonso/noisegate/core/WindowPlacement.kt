@@ -10,6 +10,8 @@ data class Area(val x: Int, val y: Int, val width: Int, val height: Int) {
 
     fun contains(pointX: Double, pointY: Double): Boolean =
         pointX >= x && pointX < right && pointY >= y && pointY < bottom
+
+    fun overlaps(other: Area): Boolean = x < other.right && other.x < right && y < other.bottom && other.y < bottom
 }
 
 /**

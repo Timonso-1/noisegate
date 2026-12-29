@@ -13,7 +13,7 @@ import net.minecraft.client.gui.screens.ChatScreen
  * A click on a tab of a shared box shows that window, pulling the tab out gives it its own place again.
  */
 class ChatWindowDrag(private val screen: ChatScreen) {
-    private class PressedTab(val name: String, val placement: WindowPlacement, val title: Area, val x: Double, val y: Double)
+    private class PressedTab(val key: String, val placement: WindowPlacement, val title: Area, val x: Double, val y: Double)
 
     private var drag: WindowDrag? = null
     private var pressed: PressedTab? = null
@@ -28,8 +28,8 @@ class ChatWindowDrag(private val screen: ChatScreen) {
         val tab = ChatWindows.tabAt(x, y)
         if (tab != null) {
             val (window, title) = tab
-            ChatWindows.select(window.name)
-            pressed = PressedTab(window.name, window.placement, title, x, y)
+            ChatWindows.select(window.key)
+            pressed = PressedTab(window.key, window.placement, title, x, y)
             return false
         }
         if (!ChatWindows.isMovable()) return true
@@ -64,6 +64,7 @@ class ChatWindowDrag(private val screen: ChatScreen) {
         drag = null
         current.drop(x, y, MovableWindow.all(screen.width, screen.height))
         Noisegate.save()
+        Noisegate.rebuildWindows()
         return false
     }
 
@@ -73,8 +74,12 @@ class ChatWindowDrag(private val screen: ChatScreen) {
     /** From now on the window of this tab is dragged alone. */
     private fun pullOut(tab: PressedTab) {
         pressed = null
-        val chatTab = Noisegate.config.tabs.firstOrNull { it.window === tab.placement } ?: return
-        val window = MovableWindow(tab.name, chatTab.color, tab.placement, chatTab)
+        val window = if (tab.key == ChatWindows.MAIN_KEY) {
+            MovableWindow(tab.key, Noisegate.config.mainChatColor, tab.placement, null)
+        } else {
+            val chatTab = Noisegate.config.tabs.firstOrNull { it.window === tab.placement } ?: return
+            MovableWindow(chatTab.name, chatTab.color, tab.placement, chatTab)
+        }
         drag = WindowDrag(window, resizing = false, tab.x, tab.y, screen.width, screen.height)
     }
 

@@ -15,8 +15,8 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 
 /**
- * The deck as a wheel. Hold the key, move the mouse towards a button and let go.
- * A tap keeps it open, then a button is clicked.
+ * The deck as a wheel. Either it is open while the key is held and letting go sends what the mouse points at,
+ * or a tap of the key opens it, a click sends and another tap closes it.
  */
 class WheelScreen(private val openKey: KeyMapping) : VersionedScreen(text("page.deck")) {
 
@@ -83,13 +83,25 @@ class WheelScreen(private val openKey: KeyMapping) : VersionedScreen(text("page.
     override fun keyReleased(event: KeyEvent): Boolean {
         if (!openKey.matches(event)) return super.keyReleased(event)
         held = false
-        // Letting go in the middle keeps the wheel open after a tap, so a button can be clicked.
-        val button = pointed()
-        if (button != null) choose(button)
+        // Letting go in the middle closes the wheel without sending anything.
+        if (!deck.wheelToggle) choose(pointed())
         return true
     }
 
+    /** The key may have been let go before the wheel was there to be told about it. */
+    override fun tick() {
+        super.tick()
+        if (held && !isDown()) {
+            held = false
+            if (!deck.wheelToggle) choose(pointed())
+        }
+    }
+
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        if (openKey.matchesMouse(event)) {
+            onClose()
+            return true
+        }
         // A click in the middle closes the wheel without sending anything.
         choose(if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) buttonAt(event.x(), event.y()) else null)
         return true
@@ -98,8 +110,7 @@ class WheelScreen(private val openKey: KeyMapping) : VersionedScreen(text("page.
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
         // The key that opens the wheel may be a button of the mouse.
         if (!openKey.matchesMouse(event)) return super.mouseReleased(event)
-        val button = pointed()
-        if (button != null) choose(button)
+        if (!deck.wheelToggle) choose(pointed())
         return true
     }
 

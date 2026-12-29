@@ -44,6 +44,8 @@ data class Deck(
     var keepOpen: Boolean = false,
     /** Opens as a wheel like the one for emotes, instead of as a grid. */
     var wheel: Boolean = false,
+    /** The wheel stays open after a tap of the key, instead of only while the key is held. */
+    var wheelToggle: Boolean = false,
     var columns: Int = 4,
     /** Where the deck is, as the share of the free space to its left and above it. */
     var x: Double = 1.0,
