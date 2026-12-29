@@ -577,6 +577,19 @@ class NoisegateGameTest : FabricClientGameTest {
             context.waitTicks(2)
         }
 
+        // Anywhere in the window works, not only the title.
+        val start = window()
+        val pixels = context.fromClient { it.window.guiScale.toDouble() }
+        context.input.setCursorPos((start.x + start.width / 2.0) * pixels, (start.y + start.height / 2.0) * pixels)
+        context.waitTick()
+        context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTick()
+        context.input.moveCursor(30 * pixels, -10 * pixels)
+        context.waitTicks(2)
+        context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(2)
+        check(window().x > start.x && window().y < start.y) { "Window was not grabbed inside: $start -> ${window()}" }
+
         val before = window()
         context.takeScreenshot("unlocked")
         dragTitle()
@@ -717,9 +730,9 @@ class NoisegateGameTest : FabricClientGameTest {
         capture(context, "main-chat-tabs")
 
         // The first tab is the chat again.
-        val bar = title(0)
-        clickAt(context, bar.x + 4.0, bar.y + 5.0)
-        check(context.fromClient { ChatWindows.tabAt(bar.x + 4.0, bar.y + 5.0)?.first?.key == ChatWindows.MAIN_KEY }) {
+        val box = title(0)
+        clickAt(context, box.x + 4.0, box.y + 5.0)
+        check(context.fromClient { ChatWindows.tabAt(box.x + 4.0, box.y + 5.0)?.first?.key == ChatWindows.MAIN_KEY }) {
             "The main chat has no tab"
         }
         context.takeScreenshot("main-chat-tabs-chat")

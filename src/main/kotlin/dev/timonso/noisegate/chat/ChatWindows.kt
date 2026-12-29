@@ -19,7 +19,7 @@ import net.minecraft.util.FormattedCharSequence
 object ChatWindows {
     private class Line(val message: ShownMessage, val text: FormattedCharSequence)
 
-    abstract class Window(val placement: WindowPlacement, private val mayHang: Boolean = true) {
+    abstract class Window(val placement: WindowPlacement) {
         /** Asked every time, because the title of the main chat changes with the selected tab. */
         abstract val title: String
         abstract val color: Int
@@ -46,11 +46,7 @@ object ChatWindows {
             return placement.areaOn(screen.guiScaledWidth, screen.guiScaledHeight)
         }
 
-        private fun layout(focused: Boolean): WindowLayout {
-            // Windows that share the place of the main chat have their title where it has it.
-            val hangs = mayHang && placement != mainWindow?.placement
-            return WindowLayout(area(), Minecraft.getInstance().window.guiScaledHeight, focused, hangs)
-        }
+        private fun layout(focused: Boolean): WindowLayout = WindowLayout(area(), focused)
 
         fun scrollBy(amount: Int) {
             // Scrolling is only possible while the chat is open.
@@ -139,7 +135,7 @@ object ChatWindows {
                 .map { it to if (focused) 1.0 else fading(it.message.age) }
                 .filter { (_, opacity) -> opacity > 0.02 }
 
-            var y = if (layout.hangs) area.y else area.bottom - visible.size * WindowPlacement.LINE_HEIGHT
+            var y = area.bottom - visible.size * WindowPlacement.LINE_HEIGHT
             for ((line, opacity) in visible) {
                 action(line, y, opacity)
                 y += WindowPlacement.LINE_HEIGHT
@@ -185,7 +181,7 @@ object ChatWindows {
     }
 
     /** Takes the place of Minecraft's own chat once it was moved or resized. New messages are always at the bottom edge. */
-    class MainWindow(placement: WindowPlacement) : Window(placement, mayHang = false) {
+    class MainWindow(placement: WindowPlacement) : Window(placement) {
         override val title: String get() = ChatTabs.current?.name ?: Noisegate.text("main_chat.tab").string
         override val color: Int get() = ChatTabs.current?.color ?: Noisegate.config.mainChatColor
         override val key: String get() = MAIN_KEY
@@ -333,8 +329,7 @@ object ChatWindows {
     fun handlesOf(placement: WindowPlacement, isMainChat: Boolean): Handles {
         val screen = Minecraft.getInstance().window
         val area = placement.areaOn(screen.guiScaledWidth, screen.guiScaledHeight)
-        val withMainChat = isMainChat || placement == Noisegate.config.mainChat
-        val layout = WindowLayout(area, screen.guiScaledHeight, showsTitle = true, mayHang = !withMainChat)
+        val layout = WindowLayout(area, showsTitle = true)
         // Minecraft's own chat has no title, so a small one is put above it.
         val title = if (isMainChat && mainWindow == null) {
             Area(area.x, area.y - WindowLayout.TITLE_HEIGHT, GRIP_WIDTH, WindowLayout.TITLE_HEIGHT)

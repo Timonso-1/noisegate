@@ -92,6 +92,7 @@ Rules run from top to bottom:
 
 A window is a tab with its own place on the screen. Open "Arrange" with the button next to the chat tabs or on the
 "Tabs & windows" page. Drag a window to move it, pull its corner to resize it and right-click it to edit it.
+In the open chat an unlocked window can be grabbed anywhere. New messages always appear at its bottom edge.
 Windows snap to the edges of the screen and to each other. The editor shows how many of the latest messages match.
 
 Drag a window onto the title of another one, or of the main chat, to put both into one box with tabs, for example joins and deaths.
